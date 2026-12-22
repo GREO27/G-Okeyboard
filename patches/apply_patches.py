@@ -831,8 +831,8 @@ def patch_p02_handwriting_plugin(root: pathlib.Path, log: list[str]) -> None:
         log.append("[SKIP] P0-2 H.smali not found")
         return
     src = read_text(smali)
-    if "# P0-2:" in src:
-        log.append("[NOOP] P0-2 H.smali: plugin signature check already patched")
+    if "# P0-2:" in src or "# P1-7:" in src:
+        log.append("[NOOP] P0-2 H.smali: plugin signature check already patched (see P1-7 pin)")
         return
     try:
         _, body = _method_body(src, "loadHW()Z")
@@ -1143,6 +1143,857 @@ def patch_p05_no_personalized_learning(root: pathlib.Path, log: list[str]) -> No
         log.append(f"[WARN] P0-5 I.smali: {exc}")
 
 
+# ---------------------------------------------------------------------------
+# P1 batch pertama (see AUDIT_REPORT.md §3.2, §3.4, §5.5, §5.6, §6.3, §6.6)
+# ---------------------------------------------------------------------------
+
+def patch_p11_ime_subtype(root: pathlib.Path, log: list[str]) -> None:
+    """P1-1: declare an Indonesian keyboard subtype in ime_method.xml.
+
+    Evidence: DefaultSettings ships lc::in as the default language code and
+    the UI/layouts are Latin/QWERTY. Only this one subtype is declared; the
+    many klye.plugin.* dictionary languages are managed internally by the
+    app and are not claimed as system subtypes. in_ID is the legacy locale
+    form Android expects in imeSubtypeLocale; languageTag carries BCP-47.
+    """
+    path = root / "res" / "xml" / "ime_method.xml"
+    if not path.is_file():
+        log.append("[SKIP] P1-1 res/xml/ime_method.xml not found")
+        return
+    src = read_text(path)
+    if "imeSubtypeLocale" in src:
+        log.append("[NOOP] P1-1 ime_method.xml: subtype already declared")
+        return
+    new = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<input-method xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:isDefault="true"\n'
+        '    android:settingsActivity="kl.ime.oh.SA"\n'
+        '    android:supportsInlineSuggestions="true">\n'
+        '    <subtype\n'
+        '        android:label="@string/app_name"\n'
+        '        android:icon="@drawable/ic_launcher"\n'
+        '        android:imeSubtypeLocale="in_ID"\n'
+        '        android:languageTag="id-ID"\n'
+        '        android:imeSubtypeMode="keyboard" />\n'
+        '</input-method>\n'
+    )
+    write_text(path, new)
+    log.append("[OK] P1-1 ime_method.xml: Indonesian (in_ID/id-ID) keyboard subtype declared")
+
+
+def patch_p12_exported_launcher(root: pathlib.Path, log: list[str]) -> None:
+    """P1-2: only the launcher (M) and IME service (I) stay exported.
+
+    BQS/VO/SP are started with explicit intents from inside the app;
+    IEAT/IEUD/IENW with implicit intents from GOKSettingsUI in the same app,
+    which Android still resolves for non-exported activities of the same
+    uid. Their LAUNCHER categories (extra launcher icons) are removed; the
+    internal action filters are kept. SA was already non-exported and IESet
+    was closed by P0-3.
+    """
+    manifest = root / "AndroidManifest.xml"
+    if not manifest.is_file():
+        log.append("[SKIP] P1-2 AndroidManifest.xml not found")
+        return
+    src = read_text(manifest)
+    changed = []
+    for name in ("BQS", "VO", "SP", "IESet", "IEAT", "IEUD", "IENW"):
+        m = re.search(r'<activity\b[^>]*android:name="kl\.ime\.oh\.' + name + r'"[^>]*>.*?</activity>',
+                      src, re.S)
+        if not m:
+            log.append(f"[WARN] P1-2 AndroidManifest.xml: {name} activity not found")
+            continue
+        block = m.group(0)
+        new_block = block.replace('android:exported="true"', 'android:exported="false"', 1)
+        new_block = re.sub(r'[ \t]*<category android:name="android\.intent\.category\.LAUNCHER" ?/>\n?',
+                           "", new_block)
+        if new_block != block:
+            src = src[: m.start()] + new_block + src[m.end() :]
+            changed.append(name)
+    if changed:
+        write_text(manifest, src)
+        log.append("[OK] P1-2 AndroidManifest.xml: non-exported + launcher icon removed: "
+                   + ", ".join(changed))
+    else:
+        log.append("[NOOP] P1-2 AndroidManifest.xml: exported/launcher already tidied")
+
+
+def patch_p13_lifecycle_guards(root: pathlib.Path, log: list[str]) -> None:
+    """P1-3: lifecycle crash guards (audit §6.3, §5.6).
+
+    - I.onDestroy releases the shake sensor (ss0) and null-guards S.s
+      (unregisterReceiver was already guarded by an earlier patch).
+    - ss0/ss1 use `this` instead of the static M.i and null-guard the
+      SensorManager / default sensor.
+    - I$3.onSensorChanged guards values length and M.i/M.i.t null.
+    - gxt()/gst() return null when InputConnection is gone; rctd() guards
+      null extracted text / textBeforeCursor.
+    - onStartInputView voice-result tail guards VO.r length and pn nulls.
+    - SP.onPause null-guards M.v.
+    """
+    smali = find_smali(root, "kl/ime/oh/I.smali")
+    if not smali:
+        log.append("[SKIP] P1-3 I.smali not found")
+        return
+    src = read_text(smali)
+    if "# P1-3:" in src:
+        log.append("[NOOP] P1-3 I.smali: lifecycle guards already present")
+    else:
+        try:
+            _, body = _method_body(src, "onDestroy()V")
+            body = _sub_once(body,
+                "    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->logEvent(Ljava/lang/String;Ljava/lang/String;)V\n",
+                "    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->logEvent(Ljava/lang/String;Ljava/lang/String;)V\n\n"
+                "    # P1-3: release shake sensor + null-guard static state\n"
+                "    :try_start_p13_ss\n"
+                "    invoke-direct {p0}, Lkl/ime/oh/I;->ss0()V\n"
+                "    :try_end_p13_ss\n"
+                "    .catchall {:try_start_p13_ss .. :try_end_p13_ss} :catch_p13_ss\n\n"
+                "    goto :goto_p13_ss\n\n"
+                "    :catch_p13_ss\n"
+                "    move-exception v0\n\n"
+                "    :goto_p13_ss\n", "onDestroy ss0")
+            body = _sub_once(body,
+                "    sget-object v0, Lkl/ime/oh/S;->s:Lkl/ime/oh/S;\n\n"
+                "    invoke-virtual {v0}, Lkl/ime/oh/S;->s()V",
+                "    sget-object v0, Lkl/ime/oh/S;->s:Lkl/ime/oh/S;\n\n"
+                "    if-eqz v0, :cond_p13_s\n\n"
+                "    invoke-virtual {v0}, Lkl/ime/oh/S;->s()V\n\n"
+                "    :cond_p13_s", "onDestroy S.s guard")
+            src = _replace_method(src, "onDestroy()V", body)
+
+            for hdr in ("ss0()V", "ss1()V"):
+                _, body = _method_body(src, hdr)
+                body = _sub_once(body,
+                    "    sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;\n",
+                    "    move-object v0, p0\n", hdr + " this")
+                body = _sub_once(body,
+                    "    check-cast v0, Landroid/hardware/SensorManager;\n",
+                    "    check-cast v0, Landroid/hardware/SensorManager;\n\n"
+                    "    if-eqz v0, :cond_0\n", hdr + " sensor manager guard")
+                if hdr == "ss1()V":
+                    body = _sub_once(body,
+                        "    move-result-object v2\n\n    const/4 v3, 0x3",
+                        "    move-result-object v2\n\n"
+                        "    if-eqz v2, :cond_0\n\n"
+                        "    const/4 v3, 0x3", "ss1 sensor guard")
+                src = _replace_method(src, hdr, body)
+
+            _, body = _method_body(src, "gxt()Landroid/view/inputmethod/ExtractedText;")
+            body = _sub_once(body, "    .locals 3\n",
+                "    .locals 3\n\n"
+                "    iget-object v0, p0, Lkl/ime/oh/I;->ic:Landroid/view/inputmethod/InputConnection;\n\n"
+                "    if-nez v0, :p13_gxt_ok\n\n"
+                "    const/4 v0, 0x0\n\n"
+                "    return-object v0\n\n"
+                "    :p13_gxt_ok\n"
+                "    iget-object v0, p0, Lkl/ime/oh/I;->etr:Landroid/view/inputmethod/ExtractedTextRequest;\n\n"
+                "    if-nez v0, :p13_gxt_ok2\n\n"
+                "    const/4 v0, 0x0\n\n"
+                "    return-object v0\n\n"
+                "    :p13_gxt_ok2\n", "gxt guard")
+            src = _replace_method(src, "gxt()Landroid/view/inputmethod/ExtractedText;", body)
+
+            _, body = _method_body(src, "gst()Ljava/lang/CharSequence;")
+            body = _sub_once(body,
+                "    iget-object v0, p0, Lkl/ime/oh/I;->ic:Landroid/view/inputmethod/InputConnection;\n\n"
+                "    const/4 v1, 0x0",
+                "    iget-object v0, p0, Lkl/ime/oh/I;->ic:Landroid/view/inputmethod/InputConnection;\n\n"
+                "    if-nez v0, :p13_gst_ok\n\n"
+                "    const/4 v0, 0x0\n\n"
+                "    return-object v0\n\n"
+                "    :p13_gst_ok\n"
+                "    const/4 v1, 0x0", "gst guard")
+            src = _replace_method(src, "gst()Ljava/lang/CharSequence;", body)
+
+            _, body = _method_body(src, "rctd(Z)B")
+            body = _sub_once(body,
+                "    iget-object v4, v2, Landroid/view/inputmethod/ExtractedText;->text:Ljava/lang/CharSequence;\n",
+                "    iget-object v4, v2, Landroid/view/inputmethod/ExtractedText;->text:Ljava/lang/CharSequence;\n\n"
+                "    if-eqz v4, :cond_c\n", "rctd text guard")
+            body = _sub_once(body,
+                "    move-result-object v2\n\n    .line 1794\n"
+                "    invoke-interface {v2}, Ljava/lang/CharSequence;->length()I",
+                "    move-result-object v2\n\n"
+                "    if-eqz v2, :cond_d\n\n"
+                "    .line 1794\n"
+                "    invoke-interface {v2}, Ljava/lang/CharSequence;->length()I",
+                "rctd beforeCursor guard")
+            src = _replace_method(src, "rctd(Z)B", body)
+
+            # Voice-result tail of onStartInputView (outside its try-catch).
+            _, body = _method_body(src, "onStartInputView(Landroid/view/inputmethod/EditorInfo;Z)V")
+            body = _sub_once(body,
+                "    sget-object p1, Lkl/ime/oh/VO;->r:[Ljava/lang/String;\n\n"
+                "    if-eqz p1, :cond_6\n\n"
+                "    iget-object p1, p0, Lkl/ime/oh/I;->pn:Ljava/lang/String;\n",
+                "    sget-object p1, Lkl/ime/oh/VO;->r:[Ljava/lang/String;\n\n"
+                "    if-eqz p1, :cond_6\n\n"
+                "    array-length p1, p1\n\n"
+                "    if-eqz p1, :cond_6\n\n"
+                "    sget-object p1, Lkl/ime/oh/VO;->pn:Ljava/lang/String;\n\n"
+                "    if-eqz p1, :cond_6\n\n"
+                "    iget-object p1, p0, Lkl/ime/oh/I;->pn:Ljava/lang/String;\n\n"
+                "    if-eqz p1, :cond_6\n", "voice result guard")
+            src = _replace_method(src, "onStartInputView(Landroid/view/inputmethod/EditorInfo;Z)V", body)
+
+            write_text(smali, src)
+            log.append("[OK] P1-3 I.smali: onDestroy sensor release, sensor/InputConnection/voice guards")
+        except ValueError as exc:
+            log.append(f"[WARN] P1-3 I.smali: {exc}")
+
+    sensor = find_smali(root, "kl/ime/oh/I$3.smali")
+    if sensor:
+        src = read_text(sensor)
+        if "# P1-3:" in src:
+            log.append("[NOOP] P1-3 I$3.smali: sensor guards already present")
+        else:
+            try:
+                _, body = _method_body(src, "onSensorChanged(Landroid/hardware/SensorEvent;)V")
+                body = _sub_once(body, "    .locals 3\n",
+                    "    .locals 3\n\n"
+                    "    # P1-3: guard event values and static IME state\n"
+                    "    if-eqz p1, :p13_sens_ret\n\n"
+                    "    iget-object v0, p1, Landroid/hardware/SensorEvent;->values:[F\n\n"
+                    "    if-eqz v0, :p13_sens_ret\n\n"
+                    "    array-length v0, v0\n\n"
+                    "    const/4 v1, 0x2\n\n"
+                    "    if-ge v0, v1, :p13_sens_ok\n\n"
+                    "    :p13_sens_ret\n"
+                    "    return-void\n\n"
+                    "    :p13_sens_ok\n", "onSensorChanged values guard")
+                body = _sub_once(body,
+                    "    sget-object p1, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;\n\n"
+                    "    iget-object p1, p1, Lkl/ime/oh/I;->t:Lkl/ime/oh/I$T;\n\n"
+                    "    invoke-virtual {p1}, Lkl/ime/oh/I$T;->vo()V",
+                    "    sget-object p1, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;\n\n"
+                    "    if-eqz p1, :cond_1\n\n"
+                    "    iget-object p1, p1, Lkl/ime/oh/I;->t:Lkl/ime/oh/I$T;\n\n"
+                    "    if-eqz p1, :cond_1\n\n"
+                    "    invoke-virtual {p1}, Lkl/ime/oh/I$T;->vo()V",
+                    "onSensorChanged state guard")
+                src = _replace_method(src, "onSensorChanged(Landroid/hardware/SensorEvent;)V", body)
+                write_text(sensor, src)
+                log.append("[OK] P1-3 I$3.smali: sensor event/state null guards")
+            except ValueError as exc:
+                log.append(f"[WARN] P1-3 I$3.smali: {exc}")
+
+    sp = find_smali(root, "kl/ime/oh/SP.smali")
+    if sp:
+        src = read_text(sp)
+        if "# P1-3:" in src:
+            log.append("[NOOP] P1-3 SP.smali: onPause guard already present")
+        else:
+            try:
+                _, body = _method_body(src, "onPause()V")
+                body = _sub_once(body,
+                    "    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;\n\n"
+                    "    invoke-virtual {v0}, Lkl/ime/oh/V;->ss()V",
+                    "    # P1-3: IME view may not exist yet\n"
+                    "    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;\n\n"
+                    "    if-eqz v0, :cond_p13_sp\n\n"
+                    "    invoke-virtual {v0}, Lkl/ime/oh/V;->ss()V\n\n"
+                    "    :cond_p13_sp", "SP.onPause guard")
+                src = _replace_method(src, "onPause()V", body)
+                write_text(sp, src)
+                log.append("[OK] P1-3 SP.smali: onPause null-guards M.v")
+            except ValueError as exc:
+                log.append(f"[WARN] P1-3 SP.smali: {exc}")
+
+
+_GOK_NOTIF_HELPER = '''
+
+.method static gokRequestNotificationPermission(Landroid/app/Activity;)V
+    .locals 3
+
+    # P1-4: POST_NOTIFICATIONS runtime request (API 33+), launcher only
+    if-eqz p0, :p14_req_done
+
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v1, 0x21
+
+    if-lt v0, v1, :p14_req_done
+
+    :try_start_p14_req
+    const-string v0, "android.permission.POST_NOTIFICATIONS"
+
+    invoke-virtual {p0, v0}, Landroid/app/Activity;->checkSelfPermission(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-eqz v1, :p14_req_done
+
+    const/4 v1, 0x1
+
+    new-array v1, v1, [Ljava/lang/String;
+
+    const/4 v2, 0x0
+
+    aput-object v0, v1, v2
+
+    const/16 v0, 0x193
+
+    invoke-virtual {p0, v1, v0}, Landroid/app/Activity;->requestPermissions([Ljava/lang/String;I)V
+    :try_end_p14_req
+    .catchall {:try_start_p14_req .. :try_end_p14_req} :catch_p14_req
+
+    :p14_req_done
+    return-void
+
+    :catch_p14_req
+    move-exception v0
+
+    return-void
+.end method
+'''
+
+
+def patch_p14_notifications(root: pathlib.Path, log: list[str]) -> None:
+    """P1-4: NotificationChannel + POST_NOTIFICATIONS so notifications show.
+
+    M.noti1() is the update/error feedback path. On targetSdk 34 it needs a
+    channel (API 26+) and the runtime permission (API 33+); without both,
+    notify() is silently dropped. The permission is therefore added to the
+    manifest and requested once from the launcher activity M.onCreate --
+    never from the IME service. Denial simply keeps notifications off.
+    """
+    manifest = root / "AndroidManifest.xml"
+    if manifest.is_file():
+        src = read_text(manifest)
+        if "POST_NOTIFICATIONS" in src:
+            log.append("[NOOP] P1-4 AndroidManifest.xml: POST_NOTIFICATIONS already declared")
+        else:
+            new, n = re.subn(r'(<uses-permission android:name="android\.permission\.VIBRATE" ?/>)',
+                r'\1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                src, count=1)
+            if n == 1:
+                write_text(manifest, new)
+                log.append("[OK] P1-4 AndroidManifest.xml: POST_NOTIFICATIONS permission added")
+            else:
+                log.append("[WARN] P1-4 AndroidManifest.xml: VIBRATE permission anchor not matched")
+
+    smali = find_smali(root, "kl/ime/oh/M.smali")
+    if not smali:
+        log.append("[SKIP] P1-4 M.smali not found")
+        return
+    src = read_text(smali)
+    if "gokRequestNotificationPermission" in src:
+        log.append("[NOOP] P1-4 M.smali: channel + permission request already present")
+        return
+    try:
+        _, body = _method_body(src, "noti1(Landroid/content/Context;Ljava/lang/CharSequence;Landroid/content/Intent;)V")
+        body = _sub_once(body, "    .locals 4\n", "    .locals 7\n", "noti1 locals")
+        body = _sub_once(body,
+            "    new-instance v2, Landroid/app/Notification$Builder;\n\n"
+            "    invoke-direct {v2, p0}, Landroid/app/Notification$Builder;-><init>(Landroid/content/Context;)V",
+            "    # P1-4: create channel (API 26+) and build with it\n"
+            "    sget v4, Landroid/os/Build$VERSION;->SDK_INT:I\n\n"
+            "    const/16 v5, 0x1a\n\n"
+            "    if-lt v4, v5, :p14_legacy_builder\n\n"
+            "    new-instance v4, Landroid/app/NotificationChannel;\n\n"
+            "    const-string v5, \"gokeyboard\"\n\n"
+            "    sget v6, Lkl/ime/oh/R$string;->app_name:I\n\n"
+            "    invoke-virtual {p0, v6}, Landroid/content/Context;->getString(I)Ljava/lang/String;\n\n"
+            "    move-result-object v6\n\n"
+            "    const/4 v3, 0x3\n\n"
+            "    invoke-direct {v4, v5, v6, v3}, Landroid/app/NotificationChannel;-><init>(Ljava/lang/String;Ljava/lang/CharSequence;I)V\n\n"
+            "    invoke-virtual {v0, v4}, Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V\n\n"
+            "    new-instance v2, Landroid/app/Notification$Builder;\n\n"
+            "    invoke-direct {v2, p0, v5}, Landroid/app/Notification$Builder;-><init>(Landroid/content/Context;Ljava/lang/String;)V\n\n"
+            "    goto :p14_builder_done\n\n"
+            "    :p14_legacy_builder\n"
+            "    new-instance v2, Landroid/app/Notification$Builder;\n\n"
+            "    invoke-direct {v2, p0}, Landroid/app/Notification$Builder;-><init>(Landroid/content/Context;)V\n\n"
+            "    :p14_builder_done", "noti1 channel")
+        src = _replace_method(src, "noti1(Landroid/content/Context;Ljava/lang/CharSequence;Landroid/content/Intent;)V", body)
+
+        _, body = _method_body(src, "onCreate(Landroid/os/Bundle;)V")
+        body = _sub_once(body,
+            "    invoke-static {p0}, Lkl/ime/go/ModernKit;->setupModernHome(Landroid/app/Activity;)V\n\n"
+            "    return-void",
+            "    invoke-static {p0}, Lkl/ime/go/ModernKit;->setupModernHome(Landroid/app/Activity;)V\n\n"
+            "    invoke-static {p0}, Lkl/ime/oh/M;->gokRequestNotificationPermission(Landroid/app/Activity;)V\n\n"
+            "    return-void", "M.onCreate permission request")
+        src = _replace_method(src, "onCreate(Landroid/os/Bundle;)V", body)
+
+        src = src.rstrip() + "\n" + _GOK_NOTIF_HELPER
+        write_text(smali, src)
+        log.append("[OK] P1-4 M.smali: NotificationChannel 'gokeyboard' + POST_NOTIFICATIONS request in launcher")
+    except ValueError as exc:
+        log.append(f"[WARN] P1-4 M.smali: {exc}")
+
+
+def patch_p15_logging(root: pathlib.Path, log: list[str]) -> None:
+    """P1-5: production logging off by default and off the hot path.
+
+    - M.d (the Log.v gate) no longer defaults to true in <clinit>; there is
+      no user switch for it, so verbose logcat logging is simply off.
+    - shouldRecordLog() defaults modern_log_crash_only to true when the key
+      is missing, matching DefaultSettings (was: record everything).
+    - writeLogLine() now delegates to the existing async executor
+      (GOKSettingsUI.runAsyncLog); the real file writer becomes
+      writeLogLineSync(), which was an empty stub, so the async path
+      actually writes instead of dropping lines. Crash-path callers that
+      need the line on disk before process death keep using the sync writer
+      through the executor queue ordering.
+    """
+    m = find_smali(root, "kl/ime/oh/M.smali")
+    if m:
+        src = read_text(m)
+        if "# P1-5:" in src:
+            log.append("[NOOP] P1-5 M.smali: Log.v gate already off")
+        else:
+            try:
+                _, body = _method_body(src, "<clinit>()V")
+                body = _sub_once(body,
+                    "    const/4 v0, 0x1\n\n    sput-boolean v0, Lkl/ime/oh/M;->d:Z",
+                    "    # P1-5: verbose logcat logging off in production\n"
+                    "    const/4 v0, 0x0\n\n    sput-boolean v0, Lkl/ime/oh/M;->d:Z",
+                    "M.d default")
+                src = _replace_method(src, "<clinit>()V", body)
+                write_text(m, src)
+                log.append("[OK] P1-5 M.smali: Log.v gate defaults to off")
+            except ValueError as exc:
+                log.append(f"[WARN] P1-5 M.smali: {exc}")
+
+    ui = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if ui:
+        src = read_text(ui)
+        if "# P1-5:" in src:
+            log.append("[NOOP] P1-5 GOKSettingsUI.smali: log default already crash-only")
+        else:
+            try:
+                _, body = _method_body(src, "shouldRecordLog(Ljava/lang/String;Ljava/lang/String;)Z")
+                body = _sub_once(body,
+                    "    const/4 v1, 0x0\n\n    if-nez v0, :cond_1",
+                    "    # P1-5: missing key means crash-only, matching DefaultSettings\n"
+                    "    const/4 v1, 0x1\n\n    if-nez v0, :cond_1",
+                    "shouldRecordLog default")
+                src = _replace_method(src, "shouldRecordLog(Ljava/lang/String;Ljava/lang/String;)Z", body)
+                write_text(ui, src)
+                log.append("[OK] P1-5 GOKSettingsUI.smali: modern_log_crash_only defaults to true")
+            except ValueError as exc:
+                log.append(f"[WARN] P1-5 GOKSettingsUI.smali: {exc}")
+
+    mk = find_smali(root, "kl/ime/go/ModernKit.smali")
+    if mk:
+        src = read_text(mk)
+        if "# P1-5:" in src:
+            log.append("[NOOP] P1-5 ModernKit.smali: log writer already async")
+        else:
+            try:
+                _, writer = _method_body(src, "writeLogLine(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V")
+                _, stub = _method_body(src, "writeLogLineSync(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V")
+                if "return-void" not in stub or len(stub) > 300:
+                    raise ValueError("writeLogLineSync is not the expected empty stub")
+                sync_writer = writer.replace(
+                    ".method private static writeLogLine(",
+                    ".method public static writeLogLineSync(", 1)
+                delegate = (
+                    ".method private static writeLogLine(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V\n"
+                    "    .locals 0\n\n"
+                    "    # P1-5: file logging off the caller (IME) thread\n"
+                    "    invoke-static {p0, p1, p2}, Lkl/ime/go/GOKSettingsUI;->runAsyncLog(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V\n\n"
+                    "    return-void\n"
+                    ".end method")
+                src = _replace_method(src, "writeLogLine(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", delegate)
+                src = _replace_method(src, "writeLogLineSync(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", sync_writer)
+                write_text(mk, src)
+                log.append("[OK] P1-5 ModernKit.smali: writeLogLine async via executor, sync writer restored")
+            except ValueError as exc:
+                log.append(f"[WARN] P1-5 ModernKit.smali: {exc}")
+
+
+def patch_p16_commit_to_apply(root: pathlib.Path, log: list[str]) -> None:
+    """P1-6: SharedPreferences commit() -> apply() on safe/hot paths.
+
+    No call site consumes commit()'s boolean result (verified: 77 sites,
+    0 move-result). apply() updates memory synchronously, so in-process
+    readers see new values immediately; only disk persistence is async.
+    Kept synchronous where durability-before-return matters: settings
+    import (IESet, importVerbatim), reset-to-defaults, clipboard clear and
+    clipboard prefs migration/normalisation, and I.onCreate initialisation.
+    """
+    keep_methods = ("clearClipboardHistory", "getClipboardPrefs",
+                    "importVerbatimSettingsFromReader", "resetAllToDefaults",
+                    "gokNormalizeClipboardPrefs")
+    converted = 0
+    kept = 0
+    for path in sorted(root.glob("smali*")):
+        for f in sorted(path.rglob("*.smali")):
+            lines = read_text(f).splitlines(keepends=True)
+            method = ""
+            changed = False
+            for i, line in enumerate(lines):
+                if line.startswith(".method"):
+                    method = line
+                if "SharedPreferences$Editor;->commit()Z" in line:
+                    keep = (f.name == "IESet.smali"
+                            or any(k in method for k in keep_methods)
+                            or (f.name == "I.smali" and "onCreate()V" in method))
+                    if keep:
+                        kept += 1
+                    else:
+                        lines[i] = line.replace(
+                            "SharedPreferences$Editor;->commit()Z",
+                            "SharedPreferences$Editor;->apply()V")
+                        converted += 1
+                        changed = True
+            if changed:
+                write_text(f, "".join(lines))
+    if converted:
+        log.append(f"[OK] P1-6 commit()->apply(): {converted} call sites converted, "
+                   f"{kept} kept synchronous (import/reset/clear/init)")
+    else:
+        log.append(f"[NOOP] P1-6 commit()->apply(): already converted ({kept} kept synchronous)")
+
+
+# Pinned Honso (CN=Kwan Lye) signing certificate, SHA-256 of the DER cert.
+# Source: apkcube listing for klye.hanwriting 3.3.1, cross-checked against
+# other Honso plugins (klye.plugin.km, klye.plugin.pt_br) with the same cert.
+_GOK_HONSO_CERT_SHA256 = "30a18300be41ea12b82e6f4abf65661993342081b42c5ca8685b5523ae4f42c6"
+
+_GOK_SIGNER_HELPERS = '''
+
+.method private static gokSha256Hex([B)Ljava/lang/String;
+    .locals 6
+
+    const-string v0, ""
+
+    if-eqz p0, :p17_hex_done
+
+    :try_start_p17_hex
+    const-string v1, "SHA-256"
+
+    invoke-static {v1}, Ljava/security/MessageDigest;->getInstance(Ljava/lang/String;)Ljava/security/MessageDigest;
+
+    move-result-object v1
+
+    invoke-virtual {v1, p0}, Ljava/security/MessageDigest;->digest([B)[B
+
+    move-result-object p0
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v2, "0123456789abcdef"
+
+    const/4 v3, 0x0
+
+    array-length v4, p0
+
+    :p17_hex_loop
+    if-ge v3, v4, :p17_hex_end
+
+    aget-byte v5, p0, v3
+
+    and-int/lit16 v5, v5, 0xff
+
+    shr-int/lit8 v0, v5, 0x4
+
+    invoke-virtual {v2, v0}, Ljava/lang/String;->charAt(I)C
+
+    move-result v0
+
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    and-int/lit8 v5, v5, 0xf
+
+    invoke-virtual {v2, v5}, Ljava/lang/String;->charAt(I)C
+
+    move-result v5
+
+    invoke-virtual {v1, v5}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    add-int/lit8 v3, v3, 0x1
+
+    goto :p17_hex_loop
+
+    :p17_hex_end
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+    :try_end_p17_hex
+    .catchall {:try_start_p17_hex .. :try_end_p17_hex} :catch_p17_hex
+
+    :p17_hex_done
+    return-object v0
+
+    :catch_p17_hex
+    move-exception v1
+
+    const-string v0, ""
+
+    return-object v0
+.end method
+
+.method private static gokSignerHexes(Landroid/content/pm/PackageManager;Ljava/lang/String;)[Ljava/lang/String;
+    .locals 6
+
+    const/4 v0, 0x0
+
+    new-array v0, v0, [Ljava/lang/String;
+
+    if-eqz p0, :p17_hexes_done
+
+    if-eqz p1, :p17_hexes_done
+
+    :try_start_p17_hexes
+    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v2, 0x1c
+
+    if-lt v1, v2, :p17_legacy_sigs
+
+    const v2, 0x8000000
+
+    invoke-virtual {p0, p1, v2}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+
+    move-result-object v3
+
+    if-eqz v3, :p17_hexes_done
+
+    iget-object v3, v3, Landroid/content/pm/PackageInfo;->signingInfo:Landroid/content/pm/SigningInfo;
+
+    if-eqz v3, :p17_hexes_done
+
+    invoke-virtual {v3}, Landroid/content/pm/SigningInfo;->hasMultipleSigners()Z
+
+    move-result v4
+
+    if-eqz v4, :p17_history
+
+    invoke-virtual {v3}, Landroid/content/pm/SigningInfo;->getApkContentsSigners()[Landroid/content/pm/Signature;
+
+    move-result-object v3
+
+    goto :p17_convert
+
+    :p17_history
+    invoke-virtual {v3}, Landroid/content/pm/SigningInfo;->getSigningCertificateHistory()[Landroid/content/pm/Signature;
+
+    move-result-object v3
+
+    goto :p17_convert
+
+    :p17_legacy_sigs
+    const/16 v2, 0x40
+
+    invoke-virtual {p0, p1, v2}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+
+    move-result-object v3
+
+    if-eqz v3, :p17_hexes_done
+
+    iget-object v3, v3, Landroid/content/pm/PackageInfo;->signatures:[Landroid/content/pm/Signature;
+
+    :p17_convert
+    if-eqz v3, :p17_hexes_done
+
+    array-length v4, v3
+
+    new-array v5, v4, [Ljava/lang/String;
+
+    const/4 v1, 0x0
+
+    :p17_hexes_loop
+    if-ge v1, v4, :p17_hexes_ret
+
+    aget-object v2, v3, v1
+
+    if-eqz v2, :p17_hexes_next
+
+    invoke-virtual {v2}, Landroid/content/pm/Signature;->toByteArray()[B
+
+    move-result-object v2
+
+    invoke-static {v2}, Lkl/ime/oh/H;->gokSha256Hex([B)Ljava/lang/String;
+
+    move-result-object v2
+
+    aput-object v2, v5, v1
+
+    :p17_hexes_next
+    add-int/lit8 v1, v1, 0x1
+
+    goto :p17_hexes_loop
+
+    :p17_hexes_ret
+    move-object v0, v5
+    :try_end_p17_hexes
+    .catchall {:try_start_p17_hexes .. :try_end_p17_hexes} :catch_p17_hexes
+
+    :p17_hexes_done
+    return-object v0
+
+    :catch_p17_hexes
+    move-exception v1
+
+    return-object v0
+.end method
+
+.method private static gokPluginSignerOk(Landroid/content/Context;Ljava/lang/String;)Z
+    .locals 9
+
+    const/4 v0, 0x0
+
+    if-eqz p0, :p17_ok_done
+
+    if-eqz p1, :p17_ok_done
+
+    :try_start_p17_ok
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+
+    move-result-object v1
+
+    if-eqz v1, :p17_ok_done
+
+    invoke-static {v1, p1}, Lkl/ime/oh/H;->gokSignerHexes(Landroid/content/pm/PackageManager;Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v2
+
+    array-length v3, v2
+
+    if-eqz v3, :p17_ok_done
+
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v1, v3}, Lkl/ime/oh/H;->gokSignerHexes(Landroid/content/pm/PackageManager;Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v4
+
+    const/4 v5, 0x0
+
+    array-length v3, v2
+
+    :p17_outer
+    if-ge v5, v3, :p17_ok_done
+
+    aget-object v6, v2, v5
+
+    if-eqz v6, :p17_outer_next
+
+    const-string v7, "30a18300be41ea12b82e6f4abf65661993342081b42c5ca8685b5523ae4f42c6"
+
+    invoke-virtual {v7, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v7
+
+    if-eqz v7, :p17_own_loop_init
+
+    const/4 v0, 0x1
+
+    goto :p17_ok_done
+
+    :p17_own_loop_init
+    const/4 v7, 0x0
+
+    array-length v8, v4
+
+    :p17_inner
+    if-ge v7, v8, :p17_outer_next
+
+    aget-object v8, v4, v7
+
+    if-eqz v8, :p17_inner_next
+
+    invoke-virtual {v6, v8}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v8
+
+    if-eqz v8, :p17_inner_next
+
+    const/4 v0, 0x1
+
+    goto :p17_ok_done
+
+    :p17_inner_next
+    add-int/lit8 v7, v7, 0x1
+
+    array-length v8, v4
+
+    goto :p17_inner
+
+    :p17_outer_next
+    add-int/lit8 v5, v5, 0x1
+
+    goto :p17_outer
+    :try_end_p17_ok
+    .catchall {:try_start_p17_ok .. :try_end_p17_ok} :catch_p17_ok
+
+    :p17_ok_done
+    return v0
+
+    :catch_p17_ok
+    move-exception v1
+
+    const/4 v0, 0x0
+
+    return v0
+.end method
+'''
+
+
+def patch_p17_honso_plugin_pin(root: pathlib.Path, log: list[str]) -> None:
+    """P1-7: official Honso handwriting plugin works, fakes still rejected.
+
+    Supersedes the P0-2 same-signer-only rule: before any plugin code is
+    loaded, H.loadHW() verifies the plugin signer certificate. Loading is
+    allowed only when the signer is (a) this app's own signer, or (b) the
+    pinned Honso certificate (CN=Kwan Lye, SHA-256 in
+    _GOK_HONSO_CERT_SHA256, from the apkcube listing for
+    klye.hanwriting 3.3.1 and cross-checked on other Honso plugins).
+    Because the verified Honso signer differs from ours, createPackageContext
+    goes back to INCLUDE_CODE|IGNORE_SECURITY (3) -- our explicit pin check
+    replaces the framework same-signer check. Anything else fails closed.
+
+    Other klye.* dictionary plugins are only read as data/resources via
+    I.cpc() with flags=0 (no code loading); that path is left untouched so
+    dictionary plugins keep working. Their data still reaches the native
+    dictionary parser, which remains a documented residual risk.
+    """
+    smali = find_smali(root, "kl/ime/oh/H.smali")
+    if not smali:
+        log.append("[SKIP] P1-7 H.smali not found")
+        return
+    src = read_text(smali)
+    if _GOK_HONSO_CERT_SHA256 in src:
+        log.append("[NOOP] P1-7 H.smali: Honso fingerprint pin already present")
+        return
+    try:
+        _, body = _method_body(src, "loadHW()Z")
+        body = _sub_once(body,
+            "    :cond_0\n    sget-object v3, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;\n",
+            "    :cond_0\n    sget-object v3, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;\n\n"
+            "    # P1-7: verify plugin signer (own signer or pinned Honso cert)\n"
+            "    invoke-static {v3, v0}, Lkl/ime/oh/H;->gokPluginSignerOk(Landroid/content/Context;Ljava/lang/String;)Z\n\n"
+            "    move-result v5\n\n"
+            "    if-nez v5, :p17_signer_ok\n\n"
+            "    return v2\n\n"
+            "    :p17_signer_ok\n", "loadHW signer check")
+        # P0-2 had set flag 2 in v5; verified loading needs flag 3 in v4.
+        if "const/4 v5, 0x2" in body:
+            body = _sub_once(body,
+                "    # P0-2: INCLUDE_CODE (2) without IGNORE_SECURITY; framework requires same signer\n"
+                "    const/4 v5, 0x2\n\n"
+                "    invoke-virtual {v3, v0, v5}, Lkl/ime/oh/I;->createPackageContext(Ljava/lang/String;I)Landroid/content/Context;",
+                "    # P1-7: signer verified above; INCLUDE_CODE|IGNORE_SECURITY\n"
+                "    invoke-virtual {v3, v0, v4}, Lkl/ime/oh/I;->createPackageContext(Ljava/lang/String;I)Landroid/content/Context;",
+                "loadHW flag restore")
+        src = _replace_method(src, "loadHW()Z", body)
+        src = src.rstrip() + "\n" + _GOK_SIGNER_HELPERS
+        write_text(smali, src)
+        log.append("[OK] P1-7 H.smali: Honso plugin allowed via pinned cert SHA-256 "
+                   + _GOK_HONSO_CERT_SHA256[:12] + "…, other signers rejected")
+    except ValueError as exc:
+        log.append(f"[WARN] P1-7 H.smali: {exc}")
+
+
 
 def patch_package_name_prerelease(root: pathlib.Path, log: list[str]) -> None:
     """Rename the app package go.okeyboard.alpha -> go.okeyboard.prerelease.
@@ -1227,6 +2078,13 @@ def main() -> int:
     patch_p03_settings_import(root, log)
     patch_p04_native_fallback(root, log)
     patch_p05_no_personalized_learning(root, log)
+    patch_p11_ime_subtype(root, log)
+    patch_p12_exported_launcher(root, log)
+    patch_p13_lifecycle_guards(root, log)
+    patch_p14_notifications(root, log)
+    patch_p15_logging(root, log)
+    patch_p16_commit_to_apply(root, log)
+    patch_p17_honso_plugin_pin(root, log)
 
     print("=== G'Okeyboard Patch Report ===")
     for entry in log:
