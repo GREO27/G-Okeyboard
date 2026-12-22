@@ -1144,6 +1144,64 @@ def patch_p05_no_personalized_learning(root: pathlib.Path, log: list[str]) -> No
 
 
 
+def patch_package_name_prerelease(root: pathlib.Path, log: list[str]) -> None:
+    """Rename the app package go.okeyboard.alpha -> go.okeyboard.prerelease.
+
+    Replaces only exact references to this app's own package, in both dotted
+    (go.okeyboard.alpha) and slash (go/okeyboard/alpha) form, across the
+    decoded text tree: AndroidManifest.xml (package attribute, provider
+    authorities, custom permissions, intent actions, process names),
+    res/**/*.xml (ime_method, prefs, backup rules), and smali string
+    constants. In build 193 the only literal occurrence is the manifest
+    package attribute; code reads its own package dynamically via
+    getPackageName(), so it follows the rename automatically.
+
+    Deliberately NOT changed:
+    - klye.* plugin packages in <queries> and smali: those are other apps.
+    - kl.ime.* class namespaces: Java package of the code, not the app id.
+    - The word "alpha" elsewhere (opacity: setAlpha, alpha_key, ...).
+    - versionName (2.0.1-alpha): a version label, not the package name.
+    - original/ and binary assets/lib: apktool's pristine copies.
+
+    Consequence: Android treats this as a brand-new app. It does not update
+    the alpha install in place, app data/settings do not migrate, and the
+    IME must be enabled again in system settings.
+    """
+    old_dotted, new_dotted = "go.okeyboard.alpha", "go.okeyboard.prerelease"
+    old_slash, new_slash = "go/okeyboard/alpha", "go/okeyboard/prerelease"
+    text_suffixes = {".xml", ".smali", ".yml", ".txt", ".json", ".properties"}
+    skip_dirs = {"original", "lib", "assets", "unknown"}
+    changed: list[str] = []
+    total = 0
+    already = False
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix not in text_suffixes:
+            continue
+        if skip_dirs.intersection(path.relative_to(root).parts):
+            continue
+        try:
+            src = read_text(path)
+        except (UnicodeDecodeError, OSError):
+            continue
+        if new_dotted in src or new_slash in src:
+            already = True
+        count = src.count(old_dotted) + src.count(old_slash)
+        if count:
+            write_text(path, src.replace(old_dotted, new_dotted)
+                                 .replace(old_slash, new_slash))
+            changed.append(f"{path.relative_to(root)} x{count}")
+            total += count
+    if changed:
+        log.append("[OK] package rename go.okeyboard.alpha -> "
+                   f"go.okeyboard.prerelease ({total} reference(s): "
+                   + ", ".join(changed) + ")")
+    elif already:
+        log.append("[NOOP] package already go.okeyboard.prerelease")
+    else:
+        log.append("[WARN] package rename: no go.okeyboard.alpha reference "
+                   "found and prerelease not present")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <apktool_decoded_dir>", file=sys.stderr)
@@ -1155,6 +1213,7 @@ def main() -> int:
         return 2
 
     log: list[str] = []
+    patch_package_name_prerelease(root, log)
     patch_strings_xml(root, log)
     patch_drawable_bg(root, log)
     patch_expandable_dictionary_volatile(root, log)
