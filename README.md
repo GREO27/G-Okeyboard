@@ -10,7 +10,7 @@ Repositori khusus untuk **decompile, audit menyeluruh, perbaikan otomatis, dan b
 
 ```text
 .
-├── .github/workflows/build-apk.yml   # Pipeline CI: decompile, patch, rebuild, align 16KB, sign, verify
+├── .github/workflows/build-apk.yml   # Pipeline CI: decompile, patch, rebuild, align 16KB, verify (unsigned)
 ├── original/G_Okeyboard_193.apk.b64  # APK asli (base64, SHA-256 112d432f45c2626ec20ca7ecb5d059e44fcaf1416cab656d7a969ce97e110874); CI memulihkannya menjadi .apk
 ├── patches/apply_patches.py          # Script patch otomatis & idempoten untuk perbaikan bug terverifikasi
 ├── scripts/verify_apk.sh             # Script verifikasi badging, 16KB zipalign, dan apksigner
@@ -32,8 +32,8 @@ Saat workflow **Decompile, Patch & Build APK** berjalan:
    - Merapikan trailing spaces di `app_name`, `title_activity_m`, `se`, serta memperbaiki typo `"Toggle langauges"` → `"Toggle languages"`.
 3. **Rebuild** APK dengan `Apktool`.
 4. **16KB Page-Size Alignment** dengan `zipalign -f -P 16 4` (memperbaiki error alignment `libjni_ime.so` pada Android 15/16).
-5. **Sign & Verify** APK dengan `apksigner` (`v1`/`v2`/`v3`) dan `scripts/verify_apk.sh`.
-6. **Upload Artifacts** (`G-Okeyboard-193-rebuilt-apk` dan `G-Okeyboard-decompiled-source`) serta memperbarui branch `decompiled`.
+5. **Verify** APK **unsigned** (mentah, tanpa tanda tangan) dengan `scripts/verify_apk.sh`. Pemilik menandatanganinya sendiri dengan keystore rilisnya.
+6. **Upload Artifacts** (`G-Okeyboard-193-unsigned-apk` dan `G-Okeyboard-decompiled-source`) serta memperbarui branch `decompiled`.
 
 Detail lengkap semua temuan dan saran pengembangan ada di **[AUDIT_REPORT.md](./AUDIT_REPORT.md)**.
 
@@ -49,16 +49,9 @@ Selain patch di atas, `patches/apply_patches.py` juga menerapkan perbaikan P0 ha
 
 Catatan: riwayat clipboard lama di atas 20 item terpotong (20 terbaru dipertahankan) dan isi lama `clipboard.txt` dihapus tanpa migrasi, agar riwayat yang pernah dihapus pengguna tidak hidup lagi. Halaman "Saved Copy History" menjadi kosong karena file-nya sudah tidak dipakai.
 
-## Menggunakan Keystore Rilis Sendiri (Opsional)
+## Penandatanganan
 
-Secara default, jika secrets belum diisi, CI menandatangani APK memakai *ephemeral debug keystore* agar build selalu sukses. Untuk menandatangani APK dengan keystore pribadi agar bisa *update in-place*, tambahkan **Repository Secrets** berikut di GitHub (`Settings → Secrets and variables → Actions`):
-
-| Secret | Keterangan |
-| --- | --- |
-| `KEYSTORE_BASE64` | Isi file keystore `.jks`/`.keystore` dalam format Base64 (`base64 -w0 release.keystore`) |
-| `KEYSTORE_PASS` | Password keystore |
-| `KEY_ALIAS` | Nama alias key di dalam keystore |
-| `KEY_PASS` | Password key (opsional; default memakai `KEYSTORE_PASS`) |
+CI sengaja menghasilkan APK **unsigned**. Keystore rilis tidak disimpan di GitHub; pemilik menandatangani APK hasil build sendiri.
 
 ## Build Manual Secara Lokal
 
@@ -67,6 +60,8 @@ java -jar apktool.jar d -f original/G_Okeyboard_193.apk -o build/apktool_src
 python3 patches/apply_patches.py build/apktool_src
 java -jar apktool.jar b build/apktool_src -o build/unsigned.apk
 zipalign -f -P 16 4 build/unsigned.apk build/aligned.apk
-apksigner sign --ks debug.keystore --out dist/G_Okeyboard_193_rebuilt_signed.apk build/aligned.apk
-./scripts/verify_apk.sh dist/G_Okeyboard_193_rebuilt_signed.apk
+cp build/aligned.apk dist/G_Okeyboard_193_unsigned.apk
+./scripts/verify_apk.sh dist/G_Okeyboard_193_unsigned.apk
+# Tandatangani sendiri dengan keystore rilis, contoh:
+# apksigner sign --ks release.keystore --out dist/G_Okeyboard_193_signed.apk dist/G_Okeyboard_193_unsigned.apk
 ```
