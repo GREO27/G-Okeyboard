@@ -1,6 +1,10 @@
-# G'Okeyboard (`go.okeyboard.alpha`)
+# G'Okeyboard (`go.okeyboard.prerelease`)
 
-Repositori khusus untuk **decompile, audit menyeluruh, perbaikan otomatis, dan build APK otomatis di GitHub Actions** untuk aplikasi **G'Okeyboard** (`v2.0.1-alpha`, build `193`).
+Repositori khusus untuk **decompile, audit menyeluruh, perbaikan otomatis, dan build APK otomatis di GitHub Actions** untuk aplikasi **G'Okeyboard** (basis `v2.0.1-alpha`, build `193`).
+
+## Identitas package
+
+Package aplikasi hasil build adalah **`go.okeyboard.prerelease`**, diganti dari package asli build 193 `go.okeyboard.alpha` oleh patch di `patches/apply_patches.py`. Konsekuensinya, Android menganggapnya aplikasi baru: tidak bisa update in-place di atas instalasi `go.okeyboard.alpha`, data dan pengaturan lama tidak bermigrasi otomatis, dan keyboard harus diaktifkan ulang di pengaturan sistem. Kedua versi bisa terpasang berdampingan. Laporan audit (`AUDIT_REPORT.md`) adalah catatan historis build 193 dengan package alpha, jadi isinya tetap menyebut package lama.
 
 > **Branch `decompiled`** (dibuat otomatis oleh GitHub Actions) berisi hasil decompile lengkap yang bisa langsung dijelajahi di GitHub:
 > - `java/` — source Java yang mudah dibaca (hasil `jadx v1.5.7`)
@@ -23,6 +27,7 @@ Repositori khusus untuk **decompile, audit menyeluruh, perbaikan otomatis, dan b
 Saat workflow **Decompile, Patch & Build APK** berjalan:
 1. **Decompile** `original/G_Okeyboard_193.apk` menggunakan `Apktool v2.12.1` dan `jadx v1.5.7`.
 2. **Patch otomatis** (`patches/apply_patches.py`):
+   - Mengganti package name `go.okeyboard.alpha` → `go.okeyboard.prerelease` (lihat "Identitas package" di atas).
    - Memperbaiki crash potensial Android 14+ (`registerReceiver` tanpa flag `RECEIVER_EXPORTED`) di `VoiceRecognitionTrigger.register()` dan `kl.ime.oh.I.onCreate()`.
    - Menambahkan guard null/`IllegalArgumentException` pada `unregisterReceiver()` di `kl.ime.oh.I.onDestroy()`.
    - Menambahkan modifier `volatile` pada `ExpandableDictionary.mUpdatingDictionary` untuk mencegah race condition/ANR.
