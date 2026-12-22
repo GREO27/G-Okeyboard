@@ -27,7 +27,7 @@ env:
   APKTOOL_VERSION: "2.12.1"
   JADX_VERSION: "1.5.7"
   ORIGINAL_APK: "original/G_Okeyboard_193.apk"
-  OUTPUT_APK_NAME: "G_Okeyboard_193_rebuilt_signed.apk"
+  OUTPUT_APK_NAME: "G_Okeyboard_193_unsigned.apk"
 
 jobs:
   build:
@@ -99,66 +99,25 @@ jobs:
         run: |
           "${{ steps.sdk.outputs.bt_dir }}/zipalign" -f -P 16 4 build/unsigned.apk build/aligned.apk
 
-      - name: Sign APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASS }}
+      - name: Prepare unsigned APK (owner signs it themselves)
         run: |
           mkdir -p dist
-          if [[ -n "${KEYSTORE_BASE64:-}" && -n "${KEYSTORE_PASS:-}" && -n "${KEY_ALIAS:-}" ]]; then
-            echo "Signing with repository release keystore secrets..."
-            echo "$KEYSTORE_BASE64" | base64 -d > build/release.keystore
-            "${{ steps.sdk.outputs.bt_dir }}/apksigner" sign \
-              --ks build/release.keystore \
-              --ks-pass "env:KEYSTORE_PASS" \
-              --ks-key-alias "$KEY_ALIAS" \
-              --key-pass "pass:${KEY_PASS:-$KEYSTORE_PASS}" \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "dist/${OUTPUT_APK_NAME}" \
-              build/aligned.apk
-            rm -f build/release.keystore
-          else
-            echo "No release keystore secrets configured; signing with ephemeral debug keystore."
-            keytool -genkeypair -v \
-              -keystore build/debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=G-Okeyboard Debug,OU=CI,O=GREO27,C=ID"
-            "${{ steps.sdk.outputs.bt_dir }}/apksigner" sign \
-              --ks build/debug.keystore \
-              --ks-pass pass:android \
-              --ks-key-alias androiddebugkey \
-              --key-pass pass:android \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "dist/${OUTPUT_APK_NAME}" \
-              build/aligned.apk
-            rm -f build/debug.keystore
-          fi
+          cp build/aligned.apk "dist/${OUTPUT_APK_NAME}"
+          echo "Unsigned APK ready: dist/${OUTPUT_APK_NAME} (zipaligned 16KB, no signature)"
 
-      - name: Verify rebuilt APK (badging, 16KB zipalign, signature)
+      - name: Verify rebuilt APK (badging, 16KB zipalign, unsigned)
         env:
           ANDROID_HOME: ${{ steps.sdk.outputs.sdk_root }}
         run: |
           chmod +x scripts/verify_apk.sh
           ./scripts/verify_apk.sh "dist/${OUTPUT_APK_NAME}" | tee build/verify-report.txt
 
-      - name: Upload rebuilt APK artifact
+      - name: Upload unsigned APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: G-Okeyboard-193-rebuilt-apk
+          name: G-Okeyboard-193-unsigned-apk
           path: |
             dist/${{ env.OUTPUT_APK_NAME }}
-            dist/${{ env.OUTPUT_APK_NAME }}.idsig
             build/patch-report.txt
             build/verify-report.txt
 
