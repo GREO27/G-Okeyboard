@@ -22,8 +22,12 @@ echo "=== 2. 16KB Page-Size Zip Alignment Check ==="
 "$BT/zipalign" -c -v -P 16 4 "$APK" | grep -E "libjni|resources\.arsc|classes\.dex|Verification"
 
 echo ""
-echo "=== 3. Signature Verification ==="
-"$BT/apksigner" verify --verbose "$APK"
+echo "=== 3. Signature Status ==="
+if "$BT/apksigner" verify --verbose "$APK"; then
+  echo "APK is signed."
+else
+  echo "APK is unsigned (expected: owner signs it themselves)."
+fi
 
 echo ""
 echo "=== 4. File Size ==="
