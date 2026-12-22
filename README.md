@@ -47,12 +47,22 @@ Detail lengkap semua temuan dan saran pengembangan ada di **[AUDIT_REPORT.md](./
 Selain patch di atas, `patches/apply_patches.py` juga menerapkan perbaikan P0 hasil audit:
 
 - **P0-1 Clipboard** — riwayat dibatasi keras 20 item terbaru, clip sensitif (`EXTRA_IS_SENSITIVE`, Android 13+) tidak pernah masuk riwayat, penyimpanan hanya di SharedPreferences internal aplikasi (`greo_clipboard_store`), file plaintext `clipboard.txt` di penyimpanan eksternal dihapus dan tidak dibuat lagi, "bersihkan riwayat" menghapus semua salinan, dan riwayat dikecualikan dari cloud backup maupun transfer perangkat (`res/xml/backup_rules.xml` + `data_extraction_rules.xml`).
-- **P0-2 Plugin handwriting** — kode `klye.hanwriting` hanya dimuat bila ditandatangani sertifikat yang sama dengan G'Okeyboard (flag `IGNORE_SECURITY` dicabut; framework yang memverifikasi). **Konsekuensi:** plugin asli bersigner berbeda tidak lagi termuat sampai di-re-sign dengan kunci G'Okeyboard atau fingerprint-nya di-pin.
+- **P0-2 Plugin handwriting** — kode `klye.hanwriting` hanya dimuat bila ditandatangani sertifikat yang sama dengan G'Okeyboard (flag `IGNORE_SECURITY` dicabut; framework yang memverifikasi). Plugin resmi Honso (CN=Kwan Lye) kini diizinkan lewat pin fingerprint sertifikatnya (lihat P1-7 di bawah); plugin bersigner lain tetap ditolak.
 - **P0-3 Impor pengaturan** — activity `IESet` tidak lagi exported dan filter deep-link/EDIT dari luar dihapus, sehingga aplikasi/web lain tidak bisa menimpa pengaturan secara diam-diam; crash URI pendek (`charAt(3)`) diperbaiki. Impor dari dalam aplikasi (Pengaturan → Import/Export) tetap berfungsi; membuka link tema/layout dari web dan "open with" file pengaturan tidak lagi didukung.
 - **P0-4 Native** — kegagalan memuat `libjni_ime.so` (perangkat non-arm64, page size 16 KB) tidak lagi membuat proses keluar diam-diam (`System.exit` dihapus); keyboard tetap hidup tanpa kamus biner utama, saran kata pengguna tetap berjalan. ABI tambahan (armeabi-v7a/x86_64) belum bisa dibuat dari `.so` yang ada.
 - **P0-5 Mode privat** — `IME_FLAG_NO_PERSONALIZED_LEARNING` dihormati (tidak ada pembelajaran kata/next-word, prediksi & saran mati di field incognito) dan field password numerik kini ditandai sebagai password.
 
 Catatan: riwayat clipboard lama di atas 20 item terpotong (20 terbaru dipertahankan) dan isi lama `clipboard.txt` dihapus tanpa migrasi, agar riwayat yang pernah dihapus pengguna tidak hidup lagi. Halaman "Saved Copy History" menjadi kosong karena file-nya sudah tidak dipakai.
+
+## Revisi P1 batch pertama
+
+- **P1-1 Subtype bahasa** — `ime_method.xml` kini mendeklarasikan subtype keyboard Indonesia (`in_ID`/`id-ID`), sesuai bahasa default aplikasi (`lc::in`). Bahasa plugin kamus tetap dikelola internal dan tidak diklaim sebagai subtype sistem.
+- **P1-2 Exported & launcher** — hanya launcher utama (`M`) dan IME service (`I`, dilindungi `BIND_INPUT_METHOD`) yang exported. `BQS`/`VO`/`SP`/`IESet`/`IEAT`/`IEUD`/`IENW` menjadi non-exported dan ikon launcher tambahannya dihapus; pemanggilan internal dari dalam aplikasi tetap berfungsi.
+- **P1-3 Lifecycle** — `onDestroy` melepas sensor shake dan meng-guard state statis; sensor, `InputConnection`, hasil voice, dan `SP.onPause` diberi guard null/panjang untuk mencegah crash acak.
+- **P1-4 Notifikasi** — dibuat `NotificationChannel` `gokeyboard` (Android 8+) dan permission `POST_NOTIFICATIONS` ditambahkan serta diminta sekali dari activity launcher (Android 13+), agar notifikasi update/error benar-benar muncul. Permission total kini 4. Menolak permission hanya mematikan notifikasi.
+- **P1-5 Logging** — `Log.v` produksi mati secara default, default log file menjadi crash-only, dan penulisan log file berjalan async di executor (tidak lagi sinkron di thread IME).
+- **P1-6 commit() → apply()** — 66 call site SharedPreferences diubah ke `apply()`; 12 tetap sinkron untuk impor/reset/hapus clipboard/inisialisasi.
+- **P1-7 Plugin Honso** — plugin handwriting resmi Honso (`klye.hanwriting`, CN=Kwan Lye) diizinkan lewat pin fingerprint sertifikat SHA-256 `30a18300be41ea12b82e6f4abf65661993342081b42c5ca8685b5523ae4f42c6`, selain signer aplikasi sendiri. Plugin palsu bersigner lain tetap ditolak sebelum kodenya dimuat. Plugin kamus `klye.*` lain hanya dibaca sebagai data/resource (tanpa pemuatan kode) dan tidak diubah.
 
 ## Penandatanganan
 
