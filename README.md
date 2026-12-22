@@ -46,7 +46,7 @@ Detail lengkap semua temuan dan saran pengembangan ada di **[AUDIT_REPORT.md](./
 
 Selain patch di atas, `patches/apply_patches.py` juga menerapkan perbaikan P0 hasil audit:
 
-- **P0-1 Clipboard** — riwayat dibatasi keras 20 item terbaru, clip sensitif (`EXTRA_IS_SENSITIVE`, Android 13+) tidak pernah masuk riwayat, penyimpanan hanya di SharedPreferences internal aplikasi (`greo_clipboard_store`), file plaintext `clipboard.txt` di penyimpanan eksternal dihapus dan tidak dibuat lagi, "bersihkan riwayat" menghapus semua salinan, dan riwayat dikecualikan dari cloud backup maupun transfer perangkat (`res/xml/backup_rules.xml` + `data_extraction_rules.xml`).
+- **P0-1 Clipboard** — riwayat dibatasi 20 item terbaru secara default (opsi "Limit Clipboard Tak Terbatas" mati secara default; hanya bila pengguna mengaktifkannya sendiri batasnya naik ke plafon aplikasi 9999 dan pilihan itu kini persisten setelah restart), clip sensitif (`EXTRA_IS_SENSITIVE`, Android 13+) tidak pernah masuk riwayat, penyimpanan hanya di SharedPreferences internal aplikasi (`greo_clipboard_store`), file plaintext `clipboard.txt` di penyimpanan eksternal dihapus dan tidak dibuat lagi, "bersihkan riwayat" menghapus semua salinan, dan riwayat dikecualikan dari cloud backup maupun transfer perangkat (`res/xml/backup_rules.xml` + `data_extraction_rules.xml`).
 - **P0-2 Plugin handwriting** — kode `klye.hanwriting` hanya dimuat bila ditandatangani sertifikat yang sama dengan G'Okeyboard (flag `IGNORE_SECURITY` dicabut; framework yang memverifikasi). Plugin resmi Honso (CN=Kwan Lye) kini diizinkan lewat pin fingerprint sertifikatnya (lihat P1-7 di bawah); plugin bersigner lain tetap ditolak.
 - **P0-3 Impor pengaturan** — activity `IESet` tidak lagi exported dan filter deep-link/EDIT dari luar dihapus, sehingga aplikasi/web lain tidak bisa menimpa pengaturan secara diam-diam; crash URI pendek (`charAt(3)`) diperbaiki. Impor dari dalam aplikasi (Pengaturan → Import/Export) tetap berfungsi; membuka link tema/layout dari web dan "open with" file pengaturan tidak lagi didukung.
 - **P0-4 Native** — kegagalan memuat `libjni_ime.so` (perangkat non-arm64, page size 16 KB) tidak lagi membuat proses keluar diam-diam (`System.exit` dihapus); keyboard tetap hidup tanpa kamus biner utama, saran kata pengguna tetap berjalan. ABI tambahan (armeabi-v7a/x86_64) belum bisa dibuat dari `.so` yang ada.
@@ -61,7 +61,7 @@ Catatan: riwayat clipboard lama di atas 20 item terpotong (20 terbaru dipertahan
 - **P1-3 Lifecycle** — `onDestroy` melepas sensor shake dan meng-guard state statis; sensor, `InputConnection`, hasil voice, dan `SP.onPause` diberi guard null/panjang untuk mencegah crash acak.
 - **P1-4 Notifikasi** — dibuat `NotificationChannel` `gokeyboard` (Android 8+) dan permission `POST_NOTIFICATIONS` ditambahkan serta diminta sekali dari activity launcher (Android 13+), agar notifikasi update/error benar-benar muncul. Permission total kini 4. Menolak permission hanya mematikan notifikasi.
 - **P1-5 Logging** — `Log.v` produksi mati secara default, default log file menjadi crash-only, dan penulisan log file berjalan async di executor (tidak lagi sinkron di thread IME).
-- **P1-6 commit() → apply()** — 66 call site SharedPreferences diubah ke `apply()`; 12 tetap sinkron untuk impor/reset/hapus clipboard/inisialisasi.
+- **P1-6 commit() → apply()** — 63 call site SharedPreferences diubah ke `apply()`; 15 tetap sinkron untuk impor/reset/hapus clipboard/inisialisasi dan kedua toggle clipboard (agar pilihan tersimpan sebelum restart).
 - **P1-7 Plugin Honso** — plugin handwriting resmi Honso (`klye.hanwriting`, CN=Kwan Lye) diizinkan lewat pin fingerprint sertifikat SHA-256 `30a18300be41ea12b82e6f4abf65661993342081b42c5ca8685b5523ae4f42c6`, selain signer aplikasi sendiri. Plugin palsu bersigner lain tetap ditolak sebelum kodenya dimuat. Plugin kamus `klye.*` lain hanya dibaca sebagai data/resource (tanpa pemuatan kode) dan tidak diubah.
 
 ## Penandatanganan
@@ -80,3 +80,9 @@ cp build/aligned.apk dist/G_Okeyboard_193_unsigned.apk
 # Tandatangani sendiri dengan keystore rilis, contoh:
 # apksigner sign --ks release.keystore --out dist/G_Okeyboard_193_signed.apk dist/G_Okeyboard_193_unsigned.apk
 ```
+
+## Perbaikan opsi clipboard permanen/tak terbatas
+
+Opsi **"Limit Clipboard Tak Terbatas"** (`modern_cb_unlimited`) sebelumnya tidak bisa dipertahankan aktif: normalisasi P0 menulis ulang kunci itu menjadi `false` setiap `initClipboard`, sehingga toggle selalu mati lagi setelah restart. Kini normalisasi hanya mengisi default (`false`, limit 20) bila kunci belum ada dan tidak pernah menimpa pilihan pengguna; semua pembaca/UI/reset memakai default yang sama (mati), dan toggle ditulis dengan `commit()` sinkron.
+
+Perilaku akhir: default mati = riwayat persisten maks 20 item. Pengguna mengaktifkan sendiri = riwayat persisten dengan plafon 9999 item (batas internal asli aplikasi), tetap aktif setelah restart, sampai pengguna mematikannya lagi (kembali maks 20, item terlama terpotong). Perlindungan P0 tidak berubah di kedua mode: clip sensitif tetap ditolak masuk riwayat, "bersihkan riwayat" menghapus semua salinan, dan riwayat tetap dikecualikan dari backup/transfer. Opsi terpisah **"Save Clipboard Permanently"** (`modern_cb_keep_permanent`, default aktif) tidak diubah.
