@@ -438,6 +438,72 @@ _GOK_CLIP_HELPERS = '''
     return v0
 .end method
 
+.method private static gokEffectiveClipboardLimit()I
+    .locals 4
+
+    # Default (unlimited off): hard cap 20. Only an explicit user choice of
+    # "Limit Clipboard Tak Terbatas" (modern_cb_unlimited=true) lifts the cap,
+    # to the app's own original 9999 ceiling. Never inferred from absence:
+    # a missing key means off.
+    const/16 v0, 0x14
+
+    :try_start_gok_eff
+    sget-object v1, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    if-nez v1, :gok_eff_ctx
+
+    sget-object v1, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    :gok_eff_ctx
+    if-eqz v1, :gok_eff_done
+
+    invoke-static {v1}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v1
+
+    const-string v2, "modern_cb_unlimited"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v2
+
+    if-eqz v2, :gok_eff_limited
+
+    const/16 v0, 0x270f
+
+    goto :gok_eff_done
+
+    :gok_eff_limited
+    const-string v2, "modern_cb_limit"
+
+    invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    if-lez v1, :gok_eff_done
+
+    if-le v1, v0, :gok_eff_use
+
+    goto :gok_eff_done
+
+    :gok_eff_use
+    move v0, v1
+    :try_end_gok_eff
+    .catchall {:try_start_gok_eff .. :try_end_gok_eff} :gok_eff_catch
+
+    :gok_eff_done
+    return v0
+
+    :gok_eff_catch
+    move-exception v1
+
+    const/16 v0, 0x14
+
+    return v0
+.end method
+
 .method private static gokTrimClipboard(Lkl/ime/oh/CM;)V
     .locals 3
 
@@ -447,7 +513,9 @@ _GOK_CLIP_HELPERS = '''
 
     if-eqz v0, :gok_trim_done
 
-    const/16 v2, 0x14
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokEffectiveClipboardLimit()I
+
+    move-result v2
 
     :gok_trim_loop
     invoke-virtual {v0}, Ljava/util/LinkedList;->size()I
@@ -520,8 +588,12 @@ _GOK_CLIP_HELPERS = '''
 .end method
 
 .method private static gokNormalizeClipboardPrefs(Landroid/content/Context;)V
-    .locals 4
+    .locals 5
 
+    # Seed safe defaults ONLY when a key is absent. An explicit user choice
+    # (modern_cb_unlimited=true) must survive restart: the previous version
+    # of this method rewrote it to false on every initClipboard, which made
+    # the "Limit Clipboard Tak Terbatas" toggle impossible to keep on.
     if-eqz p0, :gok_norm_done
 
     :try_start_gok_norm
@@ -531,53 +603,45 @@ _GOK_CLIP_HELPERS = '''
 
     const-string v1, "modern_cb_unlimited"
 
-    const/4 v2, 0x0
-
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
-
-    move-result v3
-
-    const-string v1, "modern_cb_limit"
-
-    const/16 v2, 0x14
-
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+    invoke-interface {v0, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
 
     move-result v2
 
-    if-nez v3, :gok_norm_fix
+    const-string v1, "modern_cb_limit"
 
-    if-lez v2, :gok_norm_fix
+    invoke-interface {v0, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
 
-    const/16 v3, 0x14
+    move-result v3
 
-    if-le v2, v3, :gok_norm_done
+    if-eqz v2, :gok_norm_fix
+
+    if-eqz v3, :gok_norm_fix
+
+    goto :gok_norm_done
 
     :gok_norm_fix
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object v0
 
+    if-nez v2, :gok_norm_limit
+
     const-string v1, "modern_cb_unlimited"
 
-    const/4 v3, 0x0
+    const/4 v4, 0x0
 
-    invoke-interface {v0, v1, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {v0, v1, v4}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
 
     move-result-object v0
 
-    if-lez v2, :gok_norm_set20
+    :gok_norm_limit
+    if-nez v3, :gok_norm_commit
 
-    const/16 v3, 0x14
-
-    if-le v2, v3, :gok_norm_commit
-
-    :gok_norm_set20
     const-string v1, "modern_cb_limit"
 
-    const/16 v2, 0x14
+    const/16 v4, 0x14
 
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {v0, v1, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     move-result-object v0
 
@@ -629,13 +693,23 @@ def patch_p01_clipboard(root: pathlib.Path, log: list[str]) -> None:
                 "    :goto_3\n"
                 "    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokTrimClipboard(Lkl/ime/oh/CM;)V\n\n"
                 "    const-string v0, \"modern_cb_unlimited\"", "initClipboard trim")
-            body = _sub_once(body, "    if-eqz v0, :cond_7", "    goto :cond_7", "initClipboard unlimited")
+            # Honour an explicit unlimited=true (do not force cond_7); a
+            # missing key defaults to false, and cm.sz is the effective
+            # limit (20 when off, 9999 ceiling when the user turned it on).
             body = _sub_once(body,
-                "    invoke-static {v5, v6}, Ljava/lang/Math;->max(II)I\n\n    move-result v6",
-                "    invoke-static {v5, v6}, Ljava/lang/Math;->max(II)I\n\n    move-result v6\n\n"
-                "    const/16 v7, 0x14\n\n"
-                "    invoke-static {v6, v7}, Ljava/lang/Math;->min(II)I\n\n    move-result v6",
-                "initClipboard clamp")
+                "    const-string v0, \"modern_cb_unlimited\"\n\n"
+                "    invoke-interface {v6, v0, v5}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
+                "    const-string v0, \"modern_cb_unlimited\"\n\n"
+                "    const/4 v7, 0x0\n\n"
+                "    invoke-interface {v6, v0, v7}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
+                "initClipboard unlimited default off")
+            body = _sub_once(body,
+                "    :cond_7\n    iput v6, p0, Lkl/ime/oh/CM;->sz:I",
+                "    :cond_7\n"
+                "    invoke-static {}, Lkl/ime/go/ModernKit;->gokEffectiveClipboardLimit()I\n\n"
+                "    move-result v6\n\n"
+                "    iput v6, p0, Lkl/ime/oh/CM;->sz:I",
+                "initClipboard effective limit")
             body = _sub_once(body, "    const-string v7, \"modern_cb_limit\"\n\n    const/16 v8, 0x64",
                 "    const-string v7, \"modern_cb_limit\"\n\n    const/16 v8, 0x14", "initClipboard default limit")
             body = _sub_once(body, "    :goto_6\n    if-eqz v3, :cond_c",
@@ -647,14 +721,29 @@ def patch_p01_clipboard(root: pathlib.Path, log: list[str]) -> None:
 
             # onClipboardUpdated
             _, body = _method_body(src, "onClipboardUpdated(Lkl/ime/oh/CM;Landroid/content/ClipboardManager;)V")
-            body = _sub_once(body, "    :goto_3\n    if-eqz v2, :cond_6",
-                "    :goto_3\n    const/4 v5, 0x0\n\n    if-eqz v2, :cond_6", "onClipboardUpdated unlimited")
+            # Honour explicit unlimited=true; missing key / no prefs = off.
+            body = _sub_once(body,
+                "    const-string v5, \"modern_cb_unlimited\"\n\n"
+                "    invoke-interface {v2, v5, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
+                "    const-string v5, \"modern_cb_unlimited\"\n\n"
+                "    invoke-interface {v2, v5, v4}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
+                "onClipboardUpdated unlimited default off")
+            body = _sub_once(body,
+                "    :cond_5\n    :goto_2\n    const/4 v5, 0x1",
+                "    :cond_5\n    :goto_2\n    const/4 v5, 0x0",
+                "onClipboardUpdated no-prefs off")
             body = _sub_once(body,
                 "    invoke-static {v3, v6}, Ljava/lang/Math;->max(II)I\n\n    move-result v3",
                 "    invoke-static {v3, v6}, Ljava/lang/Math;->max(II)I\n\n    move-result v3\n\n"
+                "    if-eqz v5, :gok_upd_capped\n\n"
+                "    const/16 v3, 0x270f\n\n"
+                "    goto :gok_upd_max_done\n\n"
+                "    :gok_upd_capped\n"
                 "    const/16 v6, 0x14\n\n"
-                "    invoke-static {v3, v6}, Ljava/lang/Math;->min(II)I\n\n    move-result v3",
-                "onClipboardUpdated clamp")
+                "    invoke-static {v3, v6}, Ljava/lang/Math;->min(II)I\n\n"
+                "    move-result v3\n\n"
+                "    :gok_upd_max_done",
+                "onClipboardUpdated effective max")
             if "const/16 v7, 0x64" in body:
                 body = body.replace("const/16 v7, 0x64", "const/16 v7, 0x14", 1)
             body = _sub_once(body,
@@ -726,7 +815,7 @@ def patch_p01_clipboard(root: pathlib.Path, log: list[str]) -> None:
 
             src = src.rstrip() + "\n" + _GOK_CLIP_HELPERS
             write_text(smali, src)
-            log.append("[OK] P0-1 ModernKit.smali: clipboard capped at 20, sensitive clips skipped, "
+            log.append("[OK] P0-1 ModernKit.smali: clipboard capped at 20 unless user enabled unlimited, sensitive clips skipped, "
                        "clipboard.txt deleted/never written, clear removes all copies")
         except ValueError as exc:
             log.append(f"[WARN] P0-1 ModernKit.smali: {exc}")
@@ -1618,7 +1707,10 @@ def patch_p16_commit_to_apply(root: pathlib.Path, log: list[str]) -> None:
     """
     keep_methods = ("clearClipboardHistory", "getClipboardPrefs",
                     "importVerbatimSettingsFromReader", "resetAllToDefaults",
-                    "gokNormalizeClipboardPrefs")
+                    "gokNormalizeClipboardPrefs",
+                    # clipboard toggles: choice must be on disk before restart
+                    "lambda$renderClipboardPage$40",
+                    "lambda$renderClipboardPage$41")
     converted = 0
     kept = 0
     for path in sorted(root.glob("smali*")):
@@ -1649,6 +1741,161 @@ def patch_p16_commit_to_apply(root: pathlib.Path, log: list[str]) -> None:
     else:
         log.append(f"[NOOP] P1-6 commit()->apply(): already converted ({kept} kept synchronous)")
 
+
+
+def patch_clipboard_permanent_persistence(root: pathlib.Path, log: list[str]) -> None:
+    """Fix: "Limit Clipboard Tak Terbatas" could not stay enabled.
+
+    Root cause was our own P0 normaliser rewriting modern_cb_unlimited to
+    false on every initClipboard (fixed in patch_p01_clipboard helpers).
+    This patch aligns every remaining default with "off unless the user
+    explicitly turns it on", so UI, readers and reset/import defaults agree,
+    and restores synchronous commit() for the two clipboard toggles so the
+    choice is on disk before a restart. "Save Clipboard Permanently"
+    (modern_cb_keep_permanent, default on) is deliberately untouched.
+    """
+    mk = find_smali(root, "kl/ime/go/ModernKit.smali")
+    if mk:
+        src = read_text(mk)
+        try:
+            _, body = _method_body(src, "resetAllToDefaults(Landroid/content/Context;)V")
+            if ('const-string v7, "modern_cb_unlimited"\n\n'
+                    '    invoke-interface {v0, v7}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+                    '    move-result v8\n\n'
+                    '    if-nez v8, :cond_6\n\n'
+                    '    invoke-interface {v4, v7, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean' in body):
+                log.append("[NOOP] clipboard-permanent ModernKit reset defaults already off/20")
+            else:
+                body = _sub_once(body,
+                    '    const-string v7, "modern_cb_unlimited"\n\n'
+                    '    invoke-interface {v0, v7}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+                    '    move-result v8\n\n'
+                    '    if-nez v8, :cond_6\n\n'
+                    '    invoke-interface {v4, v7, v6}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;',
+                    '    const-string v7, "modern_cb_unlimited"\n\n'
+                    '    invoke-interface {v0, v7}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+                    '    move-result v8\n\n'
+                    '    if-nez v8, :cond_6\n\n'
+                    '    invoke-interface {v4, v7, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;',
+                    "ModernKit reset unlimited default off")
+                body = _sub_once(body,
+                    '    const-string v7, "modern_cb_limit"\n\n'
+                    '    invoke-interface {v0, v7}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+                    '    move-result v8\n\n'
+                    '    if-nez v8, :cond_7\n\n'
+                    '    const/16 v8, 0x64',
+                    '    const-string v7, "modern_cb_limit"\n\n'
+                    '    invoke-interface {v0, v7}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+                    '    move-result v8\n\n'
+                    '    if-nez v8, :cond_7\n\n'
+                    '    const/16 v8, 0x14',
+                    "ModernKit reset limit default 20")
+                src = _replace_method(src, "resetAllToDefaults(Landroid/content/Context;)V", body)
+                write_text(mk, src)
+                log.append("[OK] clipboard-permanent ModernKit reset defaults: unlimited off, limit 20")
+        except ValueError as exc:
+            log.append(f"[WARN] clipboard-permanent ModernKit: {exc}")
+
+    ui = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if not ui:
+        log.append("[SKIP] clipboard-permanent GOKSettingsUI.smali not found")
+        return
+    src = read_text(ui)
+    if "gokClipboardToggleCommit" in src:
+        log.append("[NOOP] clipboard-permanent GOKSettingsUI already patched")
+        return
+    try:
+        # renderClipboardPage: toggle starts from stored value, default off;
+        # limit seek default 20. v14 is 0 at the unlimited read; v12 stays 1
+        # for keep-permanent/popup defaults.
+        _, body = _method_body(src, "renderClipboardPage(Landroid/app/Activity;)V")
+        body = _sub_once(body,
+            '    const-string v0, "modern_cb_unlimited"\n\n'
+            '    invoke-interface {v10, v0, v12}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z',
+            '    const-string v0, "modern_cb_unlimited"\n\n'
+            '    invoke-interface {v10, v0, v14}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z',
+            "renderClipboardPage unlimited default off")
+        body = _sub_once(body,
+            '    const-string v0, "modern_cb_limit"\n\n'
+            '    const/16 v1, 0x64',
+            '    const-string v0, "modern_cb_limit"\n\n'
+            '    const/16 v1, 0x14',
+            "renderClipboardPage limit default 20")
+        src = _replace_method(src, "renderClipboardPage(Landroid/app/Activity;)V", body)
+
+        # Seek-row callback: missing key means off.
+        hdr39 = "lambda$renderClipboardPage$39(Landroid/content/SharedPreferences;I)V"
+        _, body = _method_body(src, hdr39)
+        body = _sub_once(body,
+            '    const-string v0, "modern_cb_unlimited"\n\n'
+            '    const/4 v1, 0x1',
+            '    const-string v0, "modern_cb_unlimited"\n\n'
+            '    const/4 v1, 0x0',
+            "lambda39 unlimited default off")
+        src = _replace_method(src, hdr39, body)
+
+        # Unlimited toggle callback: limit default 20; synchronous commit so
+        # the explicit choice survives an immediate restart/force-stop.
+        hdr40 = ("lambda$renderClipboardPage$40(Landroid/content/SharedPreferences;"
+                 "Landroid/widget/LinearLayout;Lkl/ime/go/GOKSettingsUI$GboardSwitch;Z)V")
+        _, body = _method_body(src, hdr40)
+        body = _sub_once(body,
+            '    const-string p1, "modern_cb_limit"\n\n'
+            '    const/16 p2, 0x64',
+            '    const-string p1, "modern_cb_limit"\n\n'
+            '    const/16 p2, 0x14',
+            "lambda40 limit default 20")
+        # P1-6 turned commit() into apply() here; restore commit() for the
+        # toggle writes in this method (both of them).
+        body = body.replace(
+            "Landroid/content/SharedPreferences$Editor;->apply()V",
+            "Landroid/content/SharedPreferences$Editor;->commit()Z")
+        body = body.replace(".line 1970", ".line 1970  # gokClipboardToggleCommit", 1)
+        src = _replace_method(src, hdr40, body)
+
+        # Keep-permanent toggle: synchronous commit too.
+        hdr41 = ("lambda$renderClipboardPage$41(Landroid/content/SharedPreferences;"
+                 "Lkl/ime/go/GOKSettingsUI$GboardSwitch;Z)V")
+        _, body = _method_body(src, hdr41)
+        body = body.replace(
+            "Landroid/content/SharedPreferences$Editor;->apply()V",
+            "Landroid/content/SharedPreferences$Editor;->commit()Z")
+        src = _replace_method(src, hdr41, body)
+
+        # Reset/import defaults in settings UI: absent keys seed off/20,
+        # never silently on. Keep-permanent absent still seeds on (v3).
+        _, body = _method_body(src, "resetAllToDefaults(Landroid/content/Context;)V")
+        body = _sub_once(body,
+            '    const-string v1, "modern_cb_unlimited"\n\n'
+            '    invoke-interface {v2, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-nez v4, :cond_6\n\n'
+            '    invoke-interface {v0, v1, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;',
+            '    const-string v1, "modern_cb_unlimited"\n\n'
+            '    invoke-interface {v2, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-nez v4, :cond_6\n\n'
+            '    invoke-interface {v0, v1, v5}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;',
+            "GOK reset unlimited default off")
+        body = _sub_once(body,
+            '    const-string v1, "modern_cb_limit"\n\n'
+            '    invoke-interface {v2, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-nez v4, :cond_7\n\n'
+            '    const/16 v4, 0x64',
+            '    const-string v1, "modern_cb_limit"\n\n'
+            '    invoke-interface {v2, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z\n\n'
+            '    move-result v4\n\n'
+            '    if-nez v4, :cond_7\n\n'
+            '    const/16 v4, 0x14',
+            "GOK reset limit default 20")
+        src = _replace_method(src, "resetAllToDefaults(Landroid/content/Context;)V", body)
+
+        write_text(ui, src)
+        log.append("[OK] clipboard-permanent GOKSettingsUI: unlimited default off, "
+                   "limit default 20, toggle writes commit synchronously")
+    except ValueError as exc:
+        log.append(f"[WARN] clipboard-permanent GOKSettingsUI: {exc}")
 
 # Pinned Honso (CN=Kwan Lye) signing certificate, SHA-256 of the DER cert.
 # Source: apkcube listing for klye.hanwriting 3.3.1, cross-checked against
@@ -2084,6 +2331,7 @@ def main() -> int:
     patch_p14_notifications(root, log)
     patch_p15_logging(root, log)
     patch_p16_commit_to_apply(root, log)
+    patch_clipboard_permanent_persistence(root, log)
     patch_p17_honso_plugin_pin(root, log)
 
     print("=== G'Okeyboard Patch Report ===")
