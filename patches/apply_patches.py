@@ -1707,7 +1707,7 @@ def patch_p16_commit_to_apply(root: pathlib.Path, log: list[str]) -> None:
     """
     keep_methods = ("clearClipboardHistory", "getClipboardPrefs",
                     "importVerbatimSettingsFromReader", "resetAllToDefaults",
-                    "gokNormalizeClipboardPrefs",
+                    "gokNormalizeClipboardPrefs", "gokApplyNeutralDefaults",
                     # clipboard toggles: choice must be on disk before restart
                     "lambda$renderClipboardPage$40",
                     "lambda$renderClipboardPage$41")
@@ -2300,6 +2300,942 @@ def patch_package_name_prerelease(root: pathlib.Path, log: list[str]) -> None:
                    "found and prerelease not present")
 
 
+
+def patch_r1_binary_dictionary(root: pathlib.Path, log: list[str]) -> None:
+    """Item 1: binary dictionary stream/buffer/native-result hardening.
+
+    - loadDictionary reads each raw resource to EOF into a byte array sized
+      by the actual bytes (available() is only a hint and one Channel.read
+      may be partial); on any failure the dictionary is left null/length 0
+      instead of a half-filled buffer being fed to native code.
+    - alc() always allocates a fresh direct buffer per instance; the old
+      shared static sbuf let a second dictionary overwrite the first.
+    - Native suggestion counts are clamped to [0, MAX_WORDS=80] before
+      indexing mFrequencies/mOutputChars, over-long input words are
+      skipped instead of overflowing int[88], and both getWords variants
+      are synchronized because mOutputChars/mFrequencies/f0..f2 are static.
+    - getFreq guards the empty word before charArray[0].
+    Dictionary file format is unchanged.
+    """
+    smali = find_smali(root, "kl/ime/oh/BinaryDictionary.smali")
+    if not smali:
+        log.append("[SKIP] R1 BinaryDictionary.smali not found")
+        return
+    src = read_text(smali)
+    if "# R1:" in src:
+        log.append("[NOOP] R1 BinaryDictionary.smali: already patched")
+        return
+    try:
+        alc = (
+            ".method private alc(I)Ljava/nio/ByteBuffer;\n"
+            "    .locals 1\n\n"
+            "    # R1: fresh direct buffer per instance (no shared static sbuf aliasing)\n"
+            "    invoke-static {p1}, Ljava/nio/ByteBuffer;->allocateDirect(I)Ljava/nio/ByteBuffer;\n\n"
+            "    move-result-object p1\n\n"
+            "    invoke-static {}, Ljava/nio/ByteOrder;->nativeOrder()Ljava/nio/ByteOrder;\n\n"
+            "    move-result-object v0\n\n"
+            "    invoke-virtual {p1, v0}, Ljava/nio/ByteBuffer;->order(Ljava/nio/ByteOrder;)Ljava/nio/ByteBuffer;\n\n"
+            "    move-result-object p1\n\n"
+            "    return-object p1\n"
+            ".end method"
+        )
+        src = _replace_method(src, "alc(I)Ljava/nio/ByteBuffer;", alc)
+
+        load = '''.method private final loadDictionary(Landroid/content/Context;[III)V
+    .locals 8
+
+    # R1: read every raw resource fully to EOF; size the direct buffer from
+    # the actual byte count, never from available() or a single read().
+    :try_start_r1
+    new-instance v0, Ljava/io/ByteArrayOutputStream;
+
+    invoke-direct {v0}, Ljava/io/ByteArrayOutputStream;-><init>()V
+
+    const/16 v1, 0x2000
+
+    new-array v2, v1, [B
+
+    const/4 v3, 0x0
+
+    :r1_res_loop
+    array-length v4, p2
+
+    if-ge v3, v4, :r1_res_done
+
+    invoke-virtual {p1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v4
+
+    aget v5, p2, v3
+
+    invoke-virtual {v4, v5}, Landroid/content/res/Resources;->openRawResource(I)Ljava/io/InputStream;
+
+    move-result-object v4
+
+    :r1_read_loop
+    invoke-virtual {v4, v2}, Ljava/io/InputStream;->read([B)I
+
+    move-result v5
+
+    if-lez v5, :r1_read_done
+
+    const/4 v6, 0x0
+
+    invoke-virtual {v0, v2, v6, v5}, Ljava/io/ByteArrayOutputStream;->write([BII)V
+
+    goto :r1_read_loop
+
+    :r1_read_done
+    invoke-virtual {v4}, Ljava/io/InputStream;->close()V
+
+    add-int/lit8 v3, v3, 0x1
+
+    goto :r1_res_loop
+
+    :r1_res_done
+    invoke-virtual {v0}, Ljava/io/ByteArrayOutputStream;->toByteArray()[B
+
+    move-result-object v0
+
+    array-length v1, v0
+
+    if-lez v1, :r1_empty
+
+    invoke-direct {p0, v1}, Lkl/ime/oh/BinaryDictionary;->alc(I)Ljava/nio/ByteBuffer;
+
+    move-result-object v2
+
+    invoke-virtual {v2, v0}, Ljava/nio/ByteBuffer;->put([B)Ljava/nio/ByteBuffer;
+
+    iput-object v2, p0, Lkl/ime/oh/BinaryDictionary;->mNativeDictDirectBuffer:Ljava/nio/ByteBuffer;
+
+    iput v1, p0, Lkl/ime/oh/BinaryDictionary;->mDictLength:I
+
+    goto :r1_done
+
+    :r1_empty
+    const/4 v0, 0x0
+
+    iput-object v0, p0, Lkl/ime/oh/BinaryDictionary;->mNativeDictDirectBuffer:Ljava/nio/ByteBuffer;
+
+    iput v0, p0, Lkl/ime/oh/BinaryDictionary;->mDictLength:I
+    :try_end_r1
+    .catchall {:try_start_r1 .. :try_end_r1} :r1_catch
+
+    :r1_done
+    return-void
+
+    :r1_catch
+    move-exception v0
+
+    const/4 v1, 0x0
+
+    iput-object v1, p0, Lkl/ime/oh/BinaryDictionary;->mNativeDictDirectBuffer:Ljava/nio/ByteBuffer;
+
+    iput v1, p0, Lkl/ime/oh/BinaryDictionary;->mDictLength:I
+
+    :try_start_r1_toast
+    const-string v2, "No available memory for binary dictionary"
+
+    const/4 v3, 0x1
+
+    invoke-static {p1, v2, v3}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Landroid/widget/Toast;->show()V
+    :try_end_r1_toast
+    .catchall {:try_start_r1_toast .. :try_end_r1_toast} :r1_toast_catch
+
+    return-void
+
+    :r1_toast_catch
+    move-exception v0
+
+    return-void
+.end method'''
+        src = _replace_method(src, "loadDictionary(Landroid/content/Context;[III)V", load)
+
+        clamp = (
+            "    move-result v0\n\n"
+            "    # R1: clamp native suggestion count to [0, MAX_WORDS]\n"
+            "    if-gez v0, :r1_clamp_hi_{tag}\n\n"
+            "    const/4 v0, 0x0\n\n"
+            "    :r1_clamp_hi_{tag}\n"
+            "    const/16 v1, 0x50\n\n"
+            "    if-le v0, v1, :r1_clamp_done_{tag}\n\n"
+            "    move v0, v1\n\n"
+            "    :r1_clamp_done_{tag}\n"
+        )
+        # Private getWords: v1 is reused as loop index right after, safe.
+        _, body = _method_body(src, "getWords(I[IZLkl/ime/oh/Dictionary$WordCallback;I)I")
+        body = body.replace(".method private getWords(", ".method private declared-synchronized getWords(", 1)
+        anchor = ("    invoke-direct/range {v0 .. v11}, Lkl/ime/oh/BinaryDictionary;->"
+                  "getSuggestionsNative(Ljava/nio/ByteBuffer;II[II[C[IIIII)I\n\n    move-result v0\n")
+        body = _sub_once(body, anchor,
+                         anchor.replace("    move-result v0\n", clamp.format(tag="a")), "clamp a")
+        src = _replace_method(src, "getWords(I[IZLkl/ime/oh/Dictionary$WordCallback;I)I", body)
+
+        # Public getWords(String[]): v1 reused in loop right after, safe.
+        _, body = _method_body(src, "getWords([Ljava/lang/String;Lkl/ime/oh/Dictionary$WordCallback;[I)V")
+        body = body.replace(".method public getWords(", ".method public declared-synchronized getWords(", 1)
+        # Skip words that cannot fit int[88] instead of overflowing it.
+        body = _sub_once(body,
+            "    move-result v5\n\n    const/4 v1, 0x0\n",
+            "    move-result v5\n\n"
+            "    # R1: skip over-long words (input buffer is int[88])\n"
+            "    const/16 v1, 0x58\n\n"
+            "    if-lt v5, v1, :r1_word_ok\n\n"
+            "    move/from16 v18, v9\n\n"
+            "    move/from16 v19, v11\n\n"
+            "    const/16 v16, 0x0\n\n"
+            "    goto/16 :goto_4\n\n"
+            "    :r1_word_ok\n"
+            "    const/4 v1, 0x0\n", "word length guard")
+        # Bound the output scan to one 88-char slot like the private variant.
+        body = _sub_once(body,
+            "    :goto_3\n"
+            "    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:[C\n",
+            "    :goto_3\n"
+            "    # R1: never scan past one 88-char output slot\n"
+            "    const/16 v1, 0x58\n\n"
+            "    if-ge v6, v1, :cond_4\n\n"
+            "    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:[C\n", "scan bound")
+        anchor = ("    invoke-direct/range {v0 .. v11}, Lkl/ime/oh/BinaryDictionary;->"
+                  "getSuggestionsNative(Ljava/nio/ByteBuffer;II[II[C[IIIII)I\n\n    move-result v0\n")
+        body = _sub_once(body, anchor,
+                         anchor.replace("    move-result v0\n", clamp.format(tag="b")), "clamp b")
+        src = _replace_method(src, "getWords([Ljava/lang/String;Lkl/ime/oh/Dictionary$WordCallback;[I)V", body)
+
+        # getFreq: empty word must not reach charArray[0].
+        _, body = _method_body(src, "getFreq(Ljava/lang/CharSequence;)I")
+        if "array-length" in body and "r1_freq" not in body:
+            m = re.search(r"(invoke-virtual \{p1\}, Ljava/lang/CharSequence;->toString\(\)Ljava/lang/String;\n"
+                          r"\n    move-result-object (\w+)\n)", body)
+            if m:
+                reg = m.group(2)
+                body = body[: m.end()] + (
+                    "\n    # R1: empty word guard\n"
+                    f"    invoke-virtual {{{reg}}}, Ljava/lang/String;->length()I\n\n"
+                    "    move-result v2\n\n"
+                    "    if-nez v2, :r1_freq_ok\n\n"
+                    "    const/4 v1, -0x1\n\n"
+                    "    return v1\n\n"
+                    "    :r1_freq_ok\n"
+                ) + body[m.end() :]
+                src = _replace_method(src, "getFreq(Ljava/lang/CharSequence;)I", body)
+
+        write_text(smali, src)
+        log.append("[OK] R1 BinaryDictionary.smali: full stream read, per-instance buffer, "
+                   "native results clamped, getWords synchronized")
+    except ValueError as exc:
+        log.append(f"[WARN] R1 BinaryDictionary.smali: {exc}")
+
+
+def patch_r2_user_dictionary_import(root: pathlib.Path, log: list[str]) -> None:
+    """Item 2: transactional user-dictionary import.
+
+    The whole file is parsed and validated first (3 fields per non-empty
+    line, non-empty word, integer frequency clamped to 0..255). Only then
+    is one ContentProviderOperation batch (delete + inserts) applied via
+    applyBatch on the user_dictionary authority, so a corrupt file or a
+    provider failure leaves the existing dictionary untouched instead of
+    the old delete-first-then-insert behaviour.
+    """
+    smali = find_smali(root, "kl/ime/oh/UserDictionary.smali")
+    if not smali:
+        log.append("[SKIP] R2 UserDictionary.smali not found")
+        return
+    src = read_text(smali)
+    if "# R2:" in src:
+        log.append("[NOOP] R2 UserDictionary.smali: already patched")
+        return
+    imp = '''.method public imp(Ljava/lang/String;)V
+    .locals 12
+
+    # R2: validate everything first, then apply delete+inserts as one
+    # provider batch. Any failure leaves the old dictionary intact.
+    invoke-virtual {p0}, Lkl/ime/oh/UserDictionary;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    const/4 v1, 0x0
+
+    if-eqz p1, :r2_invalid
+
+    :try_start_r2
+    const-string v2, "MLK_UDic_"
+
+    invoke-virtual {p1, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object p1
+
+    array-length v2, p1
+
+    const/4 v3, 0x3
+
+    if-lt v2, v3, :r2_missing
+
+    const/4 v2, 0x1
+
+    aget-object p1, p1, v2
+
+    const-string v2, "\\n"
+
+    invoke-virtual {p1, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object p1
+
+    new-instance v2, Ljava/util/ArrayList;
+
+    invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
+
+    const/4 v3, 0x1
+
+    :r2_loop
+    array-length v4, p1
+
+    if-ge v3, v4, :r2_apply
+
+    aget-object v4, p1, v3
+
+    invoke-virtual {v4}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v4
+
+    invoke-virtual {v4}, Ljava/lang/String;->length()I
+
+    move-result v5
+
+    if-eqz v5, :r2_next
+
+    const-string v5, "::"
+
+    const/4 v6, 0x3
+
+    invoke-virtual {v4, v5, v6}, Ljava/lang/String;->split(Ljava/lang/String;I)[Ljava/lang/String;
+
+    move-result-object v5
+
+    array-length v7, v5
+
+    if-eq v7, v6, :r2_fields
+
+    const-string v5, "\\t"
+
+    invoke-virtual {v4, v5, v6}, Ljava/lang/String;->split(Ljava/lang/String;I)[Ljava/lang/String;
+
+    move-result-object v5
+
+    array-length v7, v5
+
+    if-eq v7, v6, :r2_fields
+
+    const-string v5, " "
+
+    invoke-virtual {v4, v5, v6}, Ljava/lang/String;->split(Ljava/lang/String;I)[Ljava/lang/String;
+
+    move-result-object v5
+
+    array-length v7, v5
+
+    if-eq v7, v6, :r2_fields
+
+    move v1, v3
+
+    goto :r2_invalid
+
+    :r2_fields
+    const/4 v7, 0x0
+
+    aget-object v7, v5, v7
+
+    invoke-virtual {v7}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v7
+
+    invoke-virtual {v7}, Ljava/lang/String;->length()I
+
+    move-result v8
+
+    if-eqz v8, :r2_bad_line
+
+    const/4 v8, 0x1
+
+    aget-object v8, v5, v8
+
+    invoke-virtual {v8}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v8
+
+    invoke-static {v8}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
+
+    move-result v8
+
+    if-gez v8, :r2_freq_hi
+
+    const/4 v8, 0x0
+
+    :r2_freq_hi
+    const/16 v9, 0xff
+
+    if-le v8, v9, :r2_freq_ok
+
+    move v8, v9
+
+    :r2_freq_ok
+    const/4 v9, 0x2
+
+    aget-object v9, v5, v9
+
+    invoke-virtual {v9}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v9
+
+    new-instance v10, Landroid/content/ContentValues;
+
+    invoke-direct {v10}, Landroid/content/ContentValues;-><init>()V
+
+    const-string v11, "word"
+
+    invoke-virtual {v10, v11, v7}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/String;)V
+
+    invoke-static {v8}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v8
+
+    const-string v11, "frequency"
+
+    invoke-virtual {v10, v11, v8}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/Integer;)V
+
+    const-string v11, "locale"
+
+    const-string v7, "null"
+
+    invoke-virtual {v7, v9}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v7
+
+    if-eqz v7, :r2_locale
+
+    const/4 v9, 0x0
+
+    :r2_locale
+    invoke-virtual {v10, v11, v9}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/String;)V
+
+    invoke-virtual {v2, v10}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    :r2_next
+    add-int/lit8 v3, v3, 0x1
+
+    goto :r2_loop
+
+    :r2_bad_line
+    move v1, v3
+
+    goto :r2_invalid
+
+    :r2_apply
+    new-instance v3, Ljava/util/ArrayList;
+
+    invoke-direct {v3}, Ljava/util/ArrayList;-><init>()V
+
+    sget-object v4, Landroid/provider/UserDictionary$Words;->CONTENT_URI:Landroid/net/Uri;
+
+    invoke-static {v4}, Landroid/content/ContentProviderOperation;->newDelete(Landroid/net/Uri;)Landroid/content/ContentProviderOperation$Builder;
+
+    move-result-object v4
+
+    invoke-virtual {v4}, Landroid/content/ContentProviderOperation$Builder;->build()Landroid/content/ContentProviderOperation;
+
+    move-result-object v4
+
+    invoke-virtual {v3, v4}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    const/4 v4, 0x0
+
+    :r2_batch_loop
+    invoke-virtual {v2}, Ljava/util/ArrayList;->size()I
+
+    move-result v5
+
+    if-ge v4, v5, :r2_batch_done
+
+    invoke-virtual {v2, v4}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+
+    move-result-object v5
+
+    check-cast v5, Landroid/content/ContentValues;
+
+    sget-object v6, Landroid/provider/UserDictionary$Words;->CONTENT_URI:Landroid/net/Uri;
+
+    invoke-static {v6}, Landroid/content/ContentProviderOperation;->newInsert(Landroid/net/Uri;)Landroid/content/ContentProviderOperation$Builder;
+
+    move-result-object v6
+
+    invoke-virtual {v6, v5}, Landroid/content/ContentProviderOperation$Builder;->withValues(Landroid/content/ContentValues;)Landroid/content/ContentProviderOperation$Builder;
+
+    move-result-object v5
+
+    invoke-virtual {v5}, Landroid/content/ContentProviderOperation$Builder;->build()Landroid/content/ContentProviderOperation;
+
+    move-result-object v5
+
+    invoke-virtual {v3, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    add-int/lit8 v4, v4, 0x1
+
+    goto :r2_batch_loop
+
+    :r2_batch_done
+    invoke-virtual {v0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+
+    move-result-object v4
+
+    const-string v5, "user_dictionary"
+
+    invoke-virtual {v4, v5, v3}, Landroid/content/ContentResolver;->applyBatch(Ljava/lang/String;Ljava/util/ArrayList;)[Landroid/content/ContentProviderResult;
+    :try_end_r2
+    .catchall {:try_start_r2 .. :try_end_r2} :r2_catch
+
+    const-string p1, "Saved"
+
+    invoke-static {v0, p1}, Lkl/ime/oh/M;->msg(Landroid/content/Context;Ljava/lang/String;)V
+
+    return-void
+
+    :r2_missing
+    const-string p1, "Missing MLK_UDic_Begin or MLK_UDic_End"
+
+    invoke-static {v0, p1}, Lkl/ime/oh/M;->msg(Landroid/content/Context;Ljava/lang/String;)V
+
+    return-void
+
+    :r2_catch
+    move-exception p1
+
+    invoke-static {p1}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
+
+    :r2_invalid
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    const-string v2, "Invalid data, aborted at line "
+
+    invoke-direct {p1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v2, " (existing dictionary unchanged)"
+
+    invoke-virtual {p1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-static {v0, p1}, Lkl/ime/oh/M;->msg(Landroid/content/Context;Ljava/lang/String;)V
+
+    return-void
+.end method'''
+    try:
+        src = _replace_method(src, "imp(Ljava/lang/String;)V", imp)
+        write_text(smali, src)
+        log.append("[OK] R2 UserDictionary.smali: import validated first, applied as one provider batch")
+    except ValueError as exc:
+        log.append(f"[WARN] R2 UserDictionary.smali: {exc}")
+
+
+_GOK_INSETS_LISTENER = '''.class public final Lkl/ime/go/GokInsetsListener;
+.super Ljava/lang/Object;
+.implements Landroid/view/View$OnApplyWindowInsetsListener;
+
+
+.method public constructor <init>()V
+    .locals 0
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+.method public onApplyWindowInsets(Landroid/view/View;Landroid/view/WindowInsets;)Landroid/view/WindowInsets;
+    .locals 4
+
+    # R5: pad the decor view by the system bars so edge-to-edge content
+    # (targetSdk 35 on Android 15+) is not hidden behind them.
+    :try_start_r5
+    invoke-static {}, Landroid/view/WindowInsets$Type;->systemBars()I
+
+    move-result v0
+
+    invoke-virtual {p2, v0}, Landroid/view/WindowInsets;->getInsets(I)Landroid/graphics/Insets;
+
+    move-result-object v0
+
+    iget v1, v0, Landroid/graphics/Insets;->left:I
+
+    iget v2, v0, Landroid/graphics/Insets;->top:I
+
+    iget v3, v0, Landroid/graphics/Insets;->right:I
+
+    iget v0, v0, Landroid/graphics/Insets;->bottom:I
+
+    invoke-virtual {p1, v1, v2, v3, v0}, Landroid/view/View;->setPadding(IIII)V
+    :try_end_r5
+    .catchall {:try_start_r5 .. :try_end_r5} :r5_catch
+
+    return-object p2
+
+    :r5_catch
+    move-exception v0
+
+    return-object p2
+.end method
+'''
+
+_GOK_INSETS_HELPER = '''
+
+.method public static gokApplySystemBarInsets(Landroid/app/Activity;)V
+    .locals 3
+
+    # R5: only needed where edge-to-edge is enforced (Android 15+ with
+    # targetSdk 35); older versions already inset the decor view.
+    if-eqz p0, :r5_done
+
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v1, 0x23
+
+    if-lt v0, v1, :r5_done
+
+    :try_start_r5h
+    invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+
+    move-result-object v0
+
+    if-eqz v0, :r5_done
+
+    invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+
+    move-result-object v0
+
+    new-instance v1, Lkl/ime/go/GokInsetsListener;
+
+    invoke-direct {v1}, Lkl/ime/go/GokInsetsListener;-><init>()V
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setOnApplyWindowInsetsListener(Landroid/view/View$OnApplyWindowInsetsListener;)V
+
+    invoke-virtual {v0}, Landroid/view/View;->requestApplyInsets()V
+    :try_end_r5h
+    .catchall {:try_start_r5h .. :try_end_r5h} :r5h_catch
+
+    :r5_done
+    return-void
+
+    :r5h_catch
+    move-exception v0
+
+    return-void
+.end method
+'''
+
+
+def patch_r5_target_sdk_35(root: pathlib.Path, log: list[str]) -> None:
+    """Item 5: targetSdk 34 -> 35 with edge-to-edge handling.
+
+    35 (not 36) is the deliberate step: it is the first enforced
+    edge-to-edge release, while 36 additionally turns predictive back on
+    by default, which this app (onBackPressed everywhere) is not ready
+    for. android:enableOnBackInvokedCallback="false" keeps back behaviour
+    unchanged at 35. Settings activities pad their decor view by the
+    system-bar insets on Android 15+; the IME already compensates the
+    gesture bar in V.us()/GOKSettingsUI (SDK>=35 bottom margin) and
+    ImeNavColor colours the navigation bar, both kept as-is.
+    Visual verification on a real Android 15+ device is still required.
+    """
+    yml = root / "apktool.yml"
+    if yml.is_file():
+        src = read_text(yml)
+        new = re.sub(r"targetSdkVersion:\s*34\b", "targetSdkVersion: 35", src)
+        if new != src:
+            write_text(yml, new)
+            log.append("[OK] R5 apktool.yml: targetSdkVersion 34 -> 35")
+        else:
+            log.append("[NOOP] R5 apktool.yml: targetSdkVersion already 35 or not found")
+    else:
+        log.append("[WARN] R5 apktool.yml not found")
+
+    manifest = root / "AndroidManifest.xml"
+    if manifest.is_file():
+        src = read_text(manifest)
+        if "enableOnBackInvokedCallback" not in src:
+            new = src.replace("<application ", '<application android:enableOnBackInvokedCallback="false" ', 1)
+            if new != src:
+                write_text(manifest, new)
+                log.append("[OK] R5 AndroidManifest.xml: predictive back kept opt-out at targetSdk 35")
+            else:
+                log.append("[WARN] R5 AndroidManifest.xml: <application anchor not found")
+        else:
+            log.append("[NOOP] R5 AndroidManifest.xml: enableOnBackInvokedCallback already set")
+
+    listener = find_smali(root, "kl/ime/go/ImeNavColor.smali")
+    if not listener:
+        log.append("[SKIP] R5 ImeNavColor.smali not found")
+        return
+    listener_path = listener.parent / "GokInsetsListener.smali"
+    if not listener_path.is_file() or read_text(listener_path) != _GOK_INSETS_LISTENER:
+        write_text(listener_path, _GOK_INSETS_LISTENER)
+        log.append("[OK] R5 GokInsetsListener.smali: system-bar insets listener written")
+    else:
+        log.append("[NOOP] R5 GokInsetsListener.smali: already present")
+
+    src = read_text(listener)
+    if "gokApplySystemBarInsets" not in src:
+        write_text(listener, src.rstrip() + "\n" + _GOK_INSETS_HELPER)
+        log.append("[OK] R5 ImeNavColor.smali: gokApplySystemBarInsets helper added")
+    else:
+        log.append("[NOOP] R5 ImeNavColor.smali: insets helper already present")
+
+    call = ("\n    # R5: edge-to-edge system-bar insets (Android 15+)\n"
+            "    invoke-static {p0}, Lkl/ime/go/ImeNavColor;->gokApplySystemBarInsets(Landroid/app/Activity;)V\n")
+    done, noop = [], []
+    for name in ("M", "SA", "SP", "BQS", "VO", "IESet", "IEAT", "IEUD", "IENW"):
+        f = find_smali(root, f"kl/ime/oh/{name}.smali")
+        if not f:
+            log.append(f"[WARN] R5 {name}.smali not found")
+            continue
+        src = read_text(f)
+        if "gokApplySystemBarInsets" in src:
+            noop.append(name)
+            continue
+        m = re.search(r"(\.method [^\n]*onCreate\(Landroid/os/Bundle;\)V\n.*?invoke-super \{p0, p1\}, [^\n]*onCreate\(Landroid/os/Bundle;\)V\n)",
+                      src, re.S)
+        if not m:
+            log.append(f"[WARN] R5 {name}.smali: onCreate super anchor not found")
+            continue
+        src = src[: m.end()] + call + src[m.end() :]
+        write_text(f, src)
+        done.append(name)
+    if done:
+        log.append("[OK] R5 insets applied in onCreate: " + ", ".join(done))
+    if noop:
+        log.append("[NOOP] R5 insets already applied: " + ", ".join(noop))
+
+
+_GOK_NEUTRAL_HELPER = '''
+
+.method public static gokApplyNeutralDefaults(Landroid/content/Context;)V
+    .locals 8
+
+    # R8: neutral per-device geometry defaults, computed from the actual
+    # display instead of the developer dump (1080x1599/2352, ver 243).
+    # Only called from reset/first-time paths; existing user settings are
+    # never touched here.
+    if-eqz p0, :r8_done
+
+    const/16 v7, 0xc1
+
+    :try_start_r8_ver
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+
+    move-result-object v2
+
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object v3
+
+    const/4 v4, 0x0
+
+    invoke-virtual {v2, v3, v4}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+
+    move-result-object v2
+
+    iget v7, v2, Landroid/content/pm/PackageInfo;->versionCode:I
+    :try_end_r8_ver
+    .catchall {:try_start_r8_ver .. :try_end_r8_ver} :r8_ver_catch
+
+    goto :r8_ver_done
+
+    :r8_ver_catch
+    move-exception v2
+
+    :r8_ver_done
+    :try_start_r8
+    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v1
+
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+
+    move-result-object v2
+
+    iget v3, v2, Landroid/util/DisplayMetrics;->widthPixels:I
+
+    iget v4, v2, Landroid/util/DisplayMetrics;->heightPixels:I
+
+    invoke-static {v3, v4}, Ljava/lang/Math;->min(II)I
+
+    move-result v5
+
+    invoke-static {v3, v4}, Ljava/lang/Math;->max(II)I
+
+    move-result v6
+
+    # Portrait: full short-side width, height 32% of long side, docked bottom.
+    const-string v2, "V.W"
+
+    invoke-interface {v1, v2, v5}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    mul-int/lit16 v3, v6, 0x20
+
+    const/16 v7, 0x64
+
+    div-int/2addr v3, v7
+
+    const-string v2, "V.H"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    sub-int v3, v6, v3
+
+    const-string v2, "V.Y"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.X"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    # Landscape: full long-side width, height half of short side, docked bottom.
+    const-string v2, "V.W.L"
+
+    invoke-interface {v1, v2, v6}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    div-int/lit8 v3, v5, 0x2
+
+    const-string v2, "V.H.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    sub-int v3, v5, v3
+
+    const-string v2, "V.Y.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.X.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    # ver: real versionCode computed above, not the dump value 243.
+    const-string v2, "ver"
+
+    invoke-interface {v1, v2, v7}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->commit()Z
+    :try_end_r8
+    .catchall {:try_start_r8 .. :try_end_r8} :r8_catch
+
+    :r8_done
+    return-void
+
+    :r8_catch
+    move-exception v0
+
+    return-void
+.end method
+'''
+
+
+def patch_r8_neutral_defaults(root: pathlib.Path, log: list[str]) -> None:
+    """Item 8: neutral per-device defaults instead of the developer dump.
+
+    DefaultSettings geometry/ver tokens are neutralised in the dump itself,
+    and both reset paths (ModernKit + GOKSettingsUI, which also covers
+    first-time setup via ensureFirstTimeDefaults) call
+    gokApplyNeutralDefaults() after importing, overwriting geometry with
+    values computed from the real display and ver with the real
+    versionCode. Existing installations that never reset are untouched.
+    """
+    defaults = find_smali(root, "kl/ime/go/DefaultSettings.smali")
+    if defaults:
+        src = read_text(defaults)
+        orig = src
+        for old, new in (
+            ("__V.W.L::2352::I", "__V.W.L::0::I"),
+            ("__V.H.L::540::I", "__V.H.L::0::I"),
+            ("__V.Y.L::540::I", "__V.Y.L::0::I"),
+            ("__V.W::1080::I", "__V.W::0::I"),
+            ("__V.H::753::I", "__V.H::0::I"),
+            ("__V.Y::1599::I", "__V.Y::0::I"),
+            ("__ver::243::I", "__ver::193::I"),
+        ):
+            src = src.replace(old, new)
+        if src != orig:
+            write_text(defaults, src)
+            log.append("[OK] R8 DefaultSettings.smali: developer geometry/ver dump neutralised")
+        else:
+            log.append("[NOOP] R8 DefaultSettings.smali: dump already neutralised")
+    else:
+        log.append("[WARN] R8 DefaultSettings.smali not found")
+
+    modern = find_smali(root, "kl/ime/go/ModernKit.smali")
+    if not modern:
+        log.append("[SKIP] R8 ModernKit.smali not found")
+        return
+    src = read_text(modern)
+    if "gokApplyNeutralDefaults" not in src:
+        try:
+            _, body = _method_body(src, "resetAllToDefaults(Landroid/content/Context;)V")
+            anchor = "    invoke-interface {v4}, Landroid/content/SharedPreferences$Editor;->commit()Z\n"
+            body = _sub_once(body, anchor, anchor +
+                "\n    # R8: neutral per-device geometry/ver after importing defaults\n"
+                "    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokApplyNeutralDefaults(Landroid/content/Context;)V\n",
+                "ModernKit reset neutral defaults")
+            src = _replace_method(src, "resetAllToDefaults(Landroid/content/Context;)V", body)
+            src = src.rstrip() + "\n" + _GOK_NEUTRAL_HELPER
+            write_text(modern, src)
+            log.append("[OK] R8 ModernKit.smali: neutral defaults helper + reset hook")
+        except ValueError as exc:
+            log.append(f"[WARN] R8 ModernKit.smali: {exc}")
+    else:
+        log.append("[NOOP] R8 ModernKit.smali: neutral defaults already present")
+
+    gok = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if gok:
+        src = read_text(gok)
+        if "gokApplyNeutralDefaults" in src:
+            log.append("[NOOP] R8 GOKSettingsUI.smali: reset hook already present")
+        else:
+            try:
+                _, body = _method_body(src, "resetAllToDefaults(Landroid/content/Context;)V")
+                anchor = "    invoke-static {p0}, Lkl/ime/go/GOKSettingsUI;->onSettingsImported(Landroid/content/Context;)V\n"
+                body = _sub_once(body, anchor,
+                    "    # R8: neutral per-device geometry/ver after importing defaults\n"
+                    "    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokApplyNeutralDefaults(Landroid/content/Context;)V\n\n"
+                    + anchor, "GOKSettingsUI reset neutral defaults")
+                src = _replace_method(src, "resetAllToDefaults(Landroid/content/Context;)V", body)
+                write_text(gok, src)
+                log.append("[OK] R8 GOKSettingsUI.smali: reset hook added")
+            except ValueError as exc:
+                log.append(f"[WARN] R8 GOKSettingsUI.smali: {exc}")
+    else:
+        log.append("[WARN] R8 GOKSettingsUI.smali not found")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <apktool_decoded_dir>", file=sys.stderr)
@@ -2333,6 +3269,10 @@ def main() -> int:
     patch_p16_commit_to_apply(root, log)
     patch_clipboard_permanent_persistence(root, log)
     patch_p17_honso_plugin_pin(root, log)
+    patch_r1_binary_dictionary(root, log)
+    patch_r2_user_dictionary_import(root, log)
+    patch_r5_target_sdk_35(root, log)
+    patch_r8_neutral_defaults(root, log)
 
     print("=== G'Okeyboard Patch Report ===")
     for entry in log:
