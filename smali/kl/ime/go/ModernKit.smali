@@ -2404,7 +2404,7 @@
 
     move-result-object p0
 
-    const-string v0, "v166"
+    const-string v0, ""
 
     invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -2430,7 +2430,7 @@
 
     move-result-object p0
 
-    const-string v0, "-v166"
+    const-string v0, ""
 
     invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -2445,7 +2445,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 2.0.1-v166"
+    const-string p0, "Version 0.0.2-pr"
 
     return-object p0
 .end method
@@ -18008,7 +18008,7 @@
     # never touched here.
     if-eqz p0, :r8_done
 
-    const/16 v7, 0xc8
+    const/16 v7, 0xc9
 
     :try_start_r8_ver
     invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;

@@ -63,9 +63,9 @@ secara interaktif oleh `apksigner` dan tidak disimpan di mana pun.
 
 ## Skema Versi
 
-Versi saat ini adalah **0.0.1-pr** (`versionCode` 200). Setiap
+Versi saat ini adalah **0.0.2-pr** (`versionCode` 201). Setiap
 revisi menaikkan versi aplikasi dan `versionCode` sebesar satu,
-misalnya revisi berikutnya adalah 0.0.2-pr (`versionCode` 201).
+misalnya revisi berikutnya adalah 0.0.3-pr (`versionCode` 202).
 
 ## Rencana ke Depan
 
