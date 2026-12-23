@@ -2475,6 +2475,9 @@
     :catchall_0
     move-exception p1
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 2609
     invoke-static {p1}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
 
@@ -2722,6 +2725,9 @@
 
     :catchall_0
     move-exception v0
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 4136
     invoke-static {v0}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
@@ -5632,6 +5638,9 @@
 
     :catchall_1
     move-exception v0
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 1186
     invoke-static {v0}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
@@ -9616,6 +9625,9 @@
     :catchall_0
     move-exception p1
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     goto :goto_1
 
     :cond_0
@@ -12701,6 +12713,9 @@
     :catchall_2
     move-exception v0
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 3216
     :goto_4
     sget-object v1, Lkl/ime/oh/S;->s:Lkl/ime/oh/S;
@@ -12734,6 +12749,9 @@
 
     :catchall_3
     move-exception v6
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v6}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 3177
     sget-object v7, Lkl/ime/oh/M;->lc:Lkl/ime/oh/LC;
@@ -12910,6 +12928,9 @@
 
     :catchall_4
     move-exception v0
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 3216
     sget-object v1, Lkl/ime/oh/S;->s:Lkl/ime/oh/S;

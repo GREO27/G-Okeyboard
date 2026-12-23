@@ -2636,6 +2636,9 @@
     :catchall_0
     move-exception p2
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p2}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 2328
     invoke-static {p2}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
 
@@ -7016,6 +7019,9 @@
     :catchall_0
     move-exception v0
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 1081
     invoke-static {v0}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
 
@@ -7623,6 +7629,9 @@
     :catch_p13_ss
     move-exception v0
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     :goto_p13_ss
 
     iget-object v0, p0, Lkl/ime/oh/I;->mReceiver:Landroid/content/BroadcastReceiver;
@@ -7640,6 +7649,9 @@
 
     :catch_gok_unreg
     move-exception v0
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     :goto_gok_after_unreg
 
@@ -7714,6 +7726,9 @@
 
     :catchall_0
     move-exception p1
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 1103
     invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
@@ -7822,6 +7837,9 @@
 
 .method public onFinishInputView(Z)V
     .locals 1
+
+    # Item 14 (0.0.3-pr): release shake sensor while keyboard hidden
+    invoke-direct {p0}, Lkl/ime/oh/I;->ss0()V
 
     .line 1031
     invoke-super {p0, p1}, Landroid/inputmethodservice/InputMethodService;->onFinishInputView(Z)V
@@ -7971,6 +7989,9 @@
 
     :catchall_0
     move-exception p1
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 2127
     invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
@@ -8220,6 +8241,9 @@
     :catchall_1
     move-exception p1
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 725
     invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
 
@@ -8230,6 +8254,14 @@
 .method public onStartInputView(Landroid/view/inputmethod/EditorInfo;Z)V
     .locals 4
 
+    # Item 14 (0.0.3-pr): re-register shake sensor only when shown+enabled
+    iget v1, p0, Lkl/ime/oh/I;->shk:I
+
+    if-eqz v1, :gok_shk_skip
+
+    invoke-direct {p0}, Lkl/ime/oh/I;->ss1()V
+
+    :gok_shk_skip
     const/4 v0, 0x0
 
     .line 959
@@ -8370,6 +8402,9 @@
     :catchall_0
     move-exception p1
 
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
+
     .line 1019
     invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
 
@@ -8451,6 +8486,9 @@
 
     :catchall_1
     move-exception p1
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     goto/16 :goto_5
 
@@ -8693,6 +8731,9 @@
 
     :catchall_0
     move-exception p1
+
+    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     .line 1879
     invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
