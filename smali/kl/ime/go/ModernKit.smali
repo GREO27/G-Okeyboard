@@ -6502,7 +6502,9 @@
     .line 820
     :cond_c
     :goto_8
-    nop
+    # GOK: keep clipboard.txt in sync from the start; the Saved Copy
+    # History page reads that file.
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->persistClipboardList(Lkl/ime/oh/CM;)V
 
     .line 821
     :goto_9
@@ -11919,9 +11921,10 @@
 .method public static readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
     .locals 6
 
-    # GOK: read local clipboard.txt (external files dir, fallback internal).
-    # Falls back to the encrypted prefs history when the file is absent/empty
-    # so Saved Copy History shows existing clips immediately.
+    # GOK: Saved Copy History reads the local clipboard.txt file itself.
+    # Copies are written to that file automatically on every clipboard
+    # change (onClipboardUpdated -> persistClipboardList ->
+    # writeClipboardTxt). No prefs fallback, no cloud.
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
@@ -11933,13 +11936,13 @@
 
     move-result-object v1
 
-    if-eqz v1, :gok_rc_prefs
+    if-eqz v1, :gok_rc_done
 
     invoke-virtual {v1}, Ljava/io/File;->exists()Z
 
     move-result v2
 
-    if-eqz v2, :gok_rc_prefs
+    if-eqz v2, :gok_rc_done
 
     invoke-virtual {v1}, Ljava/io/File;->length()J
 
@@ -11949,7 +11952,7 @@
 
     cmp-long v2, v2, v4
 
-    if-lez v2, :gok_rc_prefs
+    if-lez v2, :gok_rc_done
 
     new-instance v2, Ljava/io/FileInputStream;
 
@@ -12001,54 +12004,6 @@
 
     goto :gok_rc_loop
 
-    :gok_rc_prefs
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->getClipboardPrefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
-
-    move-result-object v1
-
-    const-string v2, "modern_clipboard_history_v1"
-
-    const-string v3, "[]"
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v1
-
-    invoke-static {v1}, Lkl/ime/go/ModernKit;->gokDecryptClipboard(Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v1
-
-    new-instance v2, Lorg/json/JSONArray;
-
-    invoke-direct {v2, v1}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v2}, Lorg/json/JSONArray;->length()I
-
-    move-result v3
-
-    const/4 v4, 0x0
-
-    :gok_rc_ploop
-    if-ge v4, v3, :gok_rc_done
-
-    invoke-virtual {v2, v4}, Lorg/json/JSONArray;->optString(I)Ljava/lang/String;
-
-    move-result-object v5
-
-    if-eqz v5, :gok_rc_pnext
-
-    invoke-virtual {v5}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v1
-
-    if-nez v1, :gok_rc_pnext
-
-    invoke-interface {v0, v5}, Ljava/util/List;->add(Ljava/lang/Object;)Z
-
-    :gok_rc_pnext
-    add-int/lit8 v4, v4, 0x1
-
-    goto :gok_rc_ploop
     :try_end_gok_rc
     .catchall {:try_start_gok_rc .. :try_end_gok_rc} :gok_rc_catch
 

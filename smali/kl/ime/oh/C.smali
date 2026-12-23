@@ -1164,15 +1164,36 @@
 
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
 
-    invoke-virtual {p2}, Landroid/graphics/RectF;->height()F
+    # Original size: shared paint text size scaled by the same factor
+    # the old V.dt TextView path used (0.45 clipboard / 0.55 / 0.93).
+    sget-object v3, Lkl/ime/oh/V;->p:Landroid/graphics/Paint;
+
+    invoke-virtual {v3}, Landroid/graphics/Paint;->getTextSize()F
 
     move-result v3
 
-    const v4, 0x3f1eb852    # 0.62f
+    iget-object v4, v0, Lkl/ime/oh/C;->cm:Lkl/ime/oh/CM;
 
-    mul-float v4, v3, v4
+    if-eqz v4, :cond_gok_sz1
 
-    invoke-virtual {v2, v4}, Landroid/graphics/Paint;->setTextSize(F)V
+    const v4, 0x3ee66666    # 0.45f
+
+    goto :cond_gok_sz3
+
+    :cond_gok_sz1
+    if-eqz p8, :cond_gok_sz2
+
+    const v4, 0x3f0ccccd    # 0.55f
+
+    goto :cond_gok_sz3
+
+    :cond_gok_sz2
+    const v4, 0x3f6e147b    # 0.93f
+
+    :cond_gok_sz3
+    mul-float/2addr v3, v4
+
+    invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTextSize(F)V
 
     invoke-virtual {p2}, Landroid/graphics/RectF;->centerX()F
 
@@ -1182,9 +1203,9 @@
 
     move-result v8
 
-    const v4, 0x3e6147ae    # 0.22f
+    const/high16 v4, 0x40400000    # 3.0f
 
-    mul-float v4, v3, v4
+    div-float v4, v3, v4
 
     add-float/2addr v8, v4
 
