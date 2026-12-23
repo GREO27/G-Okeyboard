@@ -58,8 +58,8 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 ## Versi
 
-Versi sekarang **0.0.51-pr** (`versionCode` 203). Revisi satu jenis
-memakai versi tambahan seperti 0.0.51 dengan `versionCode` tetap;
+Versi sekarang **0.0.41-pr** (`versionCode` 203). Revisi satu jenis
+memakai versi tambahan seperti 0.0.41 dengan `versionCode` tetap;
 revisi besar berikutnya 0.0.5-pr (`versionCode` 204).
 
 ## Rencana
