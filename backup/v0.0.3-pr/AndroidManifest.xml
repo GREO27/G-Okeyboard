@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="36" android:compileSdkVersionCodename="16" android:installLocation="internalOnly" package="go.okeyboard.prerelease" platformBuildVersionCode="36" platformBuildVersionName="16">
+    <queries>
+        <package android:name="com.google.android.googlequicksearchbox"/>
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH"/>
+        </intent>
+        <package android:name="klye.usertext"/>
+        <package android:name="klye.hanwriting"/>
+        <package android:name="klye.plugin.ac"/>
+        <package android:name="klye.plugin.sq"/>
+        <package android:name="klye.plugin.am"/>
+        <package android:name="klye.plugin.ar"/>
+        <package android:name="klye.plugin.bn"/>
+        <package android:name="klye.plugin.en"/>
+        <package android:name="klye.plugin.de"/>
+        <package android:name="klye.plugin.iw"/>
+        <package android:name="klye.plugin.hi"/>
+        <package android:name="klye.plugin.in"/>
+        <package android:name="klye.plugin.ja"/>
+        <package android:name="klye.plugin.es"/>
+        <package android:name="klye.plugin.as"/>
+        <package android:name="klye.plugin.ff"/>
+        <package android:name="klye.plugin.it"/>
+        <package android:name="klye.plugin.ps"/>
+        <package android:name="klye.plugin.fa"/>
+        <package android:name="klye.plugin.ru"/>
+        <package android:name="klye.plugin.bo"/>
+        <package android:name="klye.plugin.ur"/>
+        <package android:name="klye.plugin.ab"/>
+        <package android:name="klye.plugin.kbd"/>
+        <package android:name="klye.plugin.aa"/>
+        <package android:name="klye.plugin.af"/>
+        <package android:name="klye.plugin.ak"/>
+        <package android:name="klye.plugin.al"/>
+        <package android:name="klye.plugin.gsw"/>
+        <package android:name="klye.plugin.grc"/>
+        <package android:name="klye.plugin.anu"/>
+        <package android:name="klye.plugin.ap"/>
+        <package android:name="klye.plugin.ar1"/>
+        <package android:name="klye.plugin.an"/>
+        <package android:name="klye.plugin.hy"/>
+        <package android:name="klye.plugin.at"/>
+        <package android:name="klye.plugin.x6"/>
+        <package android:name="klye.plugin.av"/>
+        <package android:name="klye.plugin.ae"/>
+        <package android:name="klye.plugin.aw"/>
+        <package android:name="klye.plugin.ay"/>
+        <package android:name="klye.plugin.az"/>
+        <package android:name="klye.plugin.bjn"/>
+        <package android:name="klye.plugin.bal"/>
+        <package android:name="klye.plugin.bl1"/>
+        <package android:name="klye.plugin.bm"/>
+        <package android:name="klye.plugin.ba1"/>
+        <package android:name="klye.plugin.ban"/>
+        <package android:name="klye.plugin.ba"/>
+        <package android:name="klye.plugin.min"/>
+        <package android:name="klye.plugin.eu"/>
+        <package android:name="klye.plugin.by"/>
+        <package android:name="klye.plugin.be"/>
+        <package android:name="klye.plugin.bb"/>
+        <package android:name="klye.plugin.bh"/>
+        <package android:name="klye.plugin.bcl"/>
+        <package android:name="klye.plugin.bp"/>
+        <package android:name="klye.plugin.bi"/>
+        <package android:name="klye.plugin.dtp"/>
+        <package android:name="klye.plugin.bs"/>
+        <package android:name="klye.plugin.br1"/>
+        <package android:name="klye.plugin.brh"/>
+        <package android:name="klye.plugin.br"/>
+        <package android:name="klye.plugin.bug"/>
+        <package android:name="klye.plugin.bg"/>
+        <package android:name="klye.plugin.zh_YG"/>
+        <package android:name="klye.plugin.zh_YP"/>
+        <package android:name="klye.plugin.zh_JB"/>
+        <package android:name="klye.plugin.zh_YY"/>
+        <package android:name="klye.plugin.ca"/>
+        <package android:name="klye.plugin.cay"/>
+        <package android:name="klye.plugin.cb"/>
+        <package android:name="klye.plugin.ch"/>
+        <package android:name="klye.plugin.ce"/>
+        <package android:name="klye.plugin.ck"/>
+        <package android:name="klye.plugin.ny"/>
+        <package android:name="klye.plugin.zh"/>
+        <package android:name="klye.plugin.zh_T2"/>
+        <package android:name="klye.plugin.zh_ZH"/>
+        <package android:name="klye.plugin.zh1"/>
+        <package android:name="klye.plugin.zh_bh"/>
+        <package android:name="klye.plugin.zh_cj"/>
+        <package android:name="klye.plugin.zh_c3"/>
+        <package android:name="klye.plugin.zh_py"/>
+        <package android:name="klye.plugin.zh_cs"/>
+        <package android:name="klye.plugin.zh_w8"/>
+        <package android:name="klye.plugin.zh_wb"/>
+        <package android:name="klye.plugin.zh_zy"/>
+        <package android:name="klye.plugin.cw"/>
+        <package android:name="klye.plugin.cv"/>
+        <package android:name="klye.plugin.cop"/>
+        <package android:name="klye.plugin.kw"/>
+        <package android:name="klye.plugin.co"/>
+        <package android:name="klye.plugin.cr"/>
+        <package android:name="klye.plugin.mv"/>
+        <package android:name="klye.plugin.hr"/>
+        <package android:name="klye.plugin.cy"/>
+        <package android:name="klye.plugin.cs"/>
+        <package android:name="klye.plugin.dak"/>
+        <package android:name="klye.plugin.da"/>
+        <package android:name="klye.plugin.dta"/>
+        <package android:name="klye.plugin.dn"/>
+        <package android:name="klye.plugin.dv"/>
+        <package android:name="klye.plugin.nl"/>
+        <package android:name="klye.plugin.dz"/>
+        <package android:name="klye.plugin.efi"/>
+        <package android:name="klye.plugin.eh1"/>
+        <package android:name="klye.plugin.en_GB"/>
+        <package android:name="klye.plugin.eo"/>
+        <package android:name="klye.plugin.et"/>
+        <package android:name="klye.plugin.ee"/>
+        <package android:name="klye.plugin.fo"/>
+        <package android:name="klye.plugin.fj"/>
+        <package android:name="klye.plugin.fi"/>
+        <package android:name="klye.plugin.fr"/>
+        <package android:name="klye.plugin.bla"/>
+        <package android:name="klye.plugin.gl"/>
+        <package android:name="klye.plugin.lg"/>
+        <package android:name="klye.plugin.gz"/>
+        <package android:name="klye.plugin.ka"/>
+        <package android:name="klye.plugin.gk"/>
+        <package android:name="klye.plugin.ggo"/>
+        <package android:name="klye.plugin.gor"/>
+        <package android:name="klye.plugin.el"/>
+        <package android:name="klye.plugin.kl"/>
+        <package android:name="klye.plugin.gn"/>
+        <package android:name="klye.plugin.gu"/>
+        <package android:name="klye.plugin.gwi"/>
+        <package android:name="klye.plugin.ht"/>
+        <package android:name="klye.plugin.haa"/>
+        <package android:name="klye.plugin.ha"/>
+        <package android:name="klye.plugin.ha"/>
+        <package android:name="klye.plugin.hw"/>
+        <package android:name="klye.plugin.hz"/>
+        <package android:name="klye.plugin.hm"/>
+        <package android:name="klye.plugin.hi1"/>
+        <package android:name="klye.plugin.ho"/>
+        <package android:name="klye.plugin.hmn"/>
+        <package android:name="klye.plugin.hu"/>
+        <package android:name="klye.plugin.wya"/>
+        <package android:name="klye.plugin.iba"/>
+        <package android:name="klye.plugin.is"/>
+        <package android:name="klye.plugin.io"/>
+        <package android:name="klye.plugin.idu"/>
+        <package android:name="klye.plugin.ig"/>
+        <package android:name="klye.plugin.ilo"/>
+        <package android:name="klye.plugin.ia"/>
+        <package android:name="klye.plugin.ie"/>
+        <package android:name="klye.plugin.ip"/>
+        <package android:name="klye.plugin.iu"/>
+        <package android:name="klye.plugin.ik"/>
+        <package android:name="klye.plugin.ga"/>
+        <package android:name="klye.plugin.ja1"/>
+        <package android:name="klye.plugin.jv"/>
+        <package android:name="klye.plugin.jv2"/>
+        <package android:name="klye.plugin.xal"/>
+        <package android:name="klye.plugin.kn"/>
+        <package android:name="klye.plugin.kr"/>
+        <package android:name="klye.plugin.kaa"/>
+        <package android:name="klye.plugin.ks"/>
+        <package android:name="klye.plugin.ks"/>
+        <package android:name="klye.plugin.kkz"/>
+        <package android:name="klye.plugin.kyu"/>
+        <package android:name="klye.plugin.kk"/>
+        <package android:name="klye.plugin.kk_CN"/>
+        <package android:name="klye.plugin.km"/>
+        <package android:name="klye.plugin.ki"/>
+        <package android:name="klye.plugin.rw"/>
+        <package android:name="klye.plugin.rn"/>
+        <package android:name="klye.plugin.cl"/>
+        <package android:name="klye.plugin.kv"/>
+        <package android:name="klye.plugin.kg"/>
+        <package android:name="klye.plugin.ko"/>
+        <package android:name="klye.plugin.ko1"/>
+        <package android:name="klye.plugin.mfe"/>
+        <package android:name="klye.plugin.ku"/>
+        <package android:name="klye.plugin.kwk"/>
+        <package android:name="klye.plugin.kj"/>
+        <package android:name="klye.plugin.ky"/>
+        <package android:name="klye.plugin.ky_CN"/>
+        <package android:name="klye.plugin.tli"/>
+        <package android:name="klye.plugin.lo"/>
+        <package android:name="klye.plugin.la"/>
+        <package android:name="klye.plugin.x9"/>
+        <package android:name="klye.plugin.lv"/>
+        <package android:name="klye.plugin.li"/>
+        <package android:name="klye.plugin.ln"/>
+        <package android:name="klye.plugin.lx"/>
+        <package android:name="klye.plugin.lis"/>
+        <package android:name="klye.plugin.lt"/>
+        <package android:name="klye.plugin.lj"/>
+        <package android:name="klye.plugin.lu"/>
+        <package android:name="klye.plugin.lu"/>
+        <package android:name="klye.plugin.ls"/>
+        <package android:name="klye.plugin.lb"/>
+        <package android:name="klye.plugin.mk"/>
+        <package android:name="klye.plugin.mg"/>
+        <package android:name="klye.plugin.jw"/>
+        <package android:name="klye.plugin.ms"/>
+        <package android:name="klye.plugin.ml"/>
+        <package android:name="klye.plugin.mt"/>
+        <package android:name="klye.plugin.mnc"/>
+        <package android:name="klye.plugin.gv"/>
+        <package android:name="klye.plugin.mi"/>
+        <package android:name="klye.plugin.arn"/>
+        <package android:name="klye.plugin.mr"/>
+        <package android:name="klye.plugin.m2"/>
+        <package android:name="klye.plugin.mh"/>
+        <package android:name="klye.plugin.ma"/>
+        <package android:name="klye.plugin.mth"/>
+        <package android:name="klye.plugin.myn"/>
+        <package android:name="klye.plugin.mz"/>
+        <package android:name="klye.plugin.mm"/>
+        <package android:name="klye.plugin.alg"/>
+        <package android:name="klye.plugin.moh"/>
+        <package android:name="klye.plugin.mnw"/>
+        <package android:name="klye.plugin.mn"/>
+        <package android:name="klye.plugin.mn_CN"/>
+        <package android:name="klye.plugin.my"/>
+        <package android:name="klye.plugin.man"/>
+        <package android:name="klye.plugin.na"/>
+        <package android:name="klye.plugin.nv"/>
+        <package android:name="klye.plugin.ng"/>
+        <package android:name="klye.plugin.nw"/>
+        <package android:name="klye.plugin.ne"/>
+        <package android:name="klye.plugin.ttm"/>
+        <package android:name="klye.plugin.nd"/>
+        <package android:name="klye.plugin.se"/>
+        <package android:name="klye.plugin.nb"/>
+        <package android:name="klye.plugin.nn"/>
+        <package android:name="klye.plugin.nus"/>
+        <package android:name="klye.plugin.oc"/>
+        <package android:name="klye.plugin.oj"/>
+        <package android:name="klye.plugin.oka"/>
+        <package android:name="klye.plugin.cu"/>
+        <package android:name="klye.plugin.one"/>
+        <package android:name="klye.plugin.ono"/>
+        <package android:name="klye.plugin.or"/>
+        <package android:name="klye.plugin.om"/>
+        <package android:name="klye.plugin.som"/>
+        <package android:name="klye.plugin.os"/>
+        <package android:name="klye.plugin.oto"/>
+        <package android:name="klye.plugin.pi1"/>
+        <package android:name="klye.plugin.pi"/>
+        <package android:name="klye.plugin.pag"/>
+        <package android:name="klye.plugin.pa"/>
+        <package android:name="klye.plugin.pn"/>
+        <package android:name="klye.plugin.x7"/>
+        <package android:name="klye.plugin.pl"/>
+        <package android:name="klye.plugin.pnt"/>
+        <package android:name="klye.plugin.po"/>
+        <package android:name="klye.plugin.pt"/>
+        <package android:name="klye.plugin.pt_BR"/>
+        <package android:name="klye.plugin.pwo"/>
+        <package android:name="klye.plugin.qu"/>
+        <package android:name="klye.plugin.rmy"/>
+        <package android:name="klye.plugin.ro"/>
+        <package android:name="klye.plugin.rm"/>
+        <package android:name="klye.plugin.sah"/>
+        <package android:name="klye.plugin.sm"/>
+        <package android:name="klye.plugin.sg"/>
+        <package android:name="klye.plugin.sa"/>
+        <package android:name="klye.plugin.sa1"/>
+        <package android:name="klye.plugin.skr"/>
+        <package android:name="klye.plugin.sc"/>
+        <package android:name="klye.plugin.gd"/>
+        <package android:name="klye.plugin.s4"/>
+        <package android:name="klye.plugin.see"/>
+        <package android:name="klye.plugin.nso"/>
+        <package android:name="klye.plugin.s1"/>
+        <package android:name="klye.plugin.sr"/>
+        <package android:name="klye.plugin.ksw"/>
+        <package android:name="klye.plugin.sga"/>
+        <package android:name="klye.plugin.sn"/>
+        <package android:name="klye.plugin.jiv"/>
+        <package android:name="klye.plugin.sjo"/>
+        <package android:name="klye.plugin.sd"/>
+        <package android:name="klye.plugin.sd"/>
+        <package android:name="klye.plugin.si"/>
+        <package android:name="klye.plugin.sx"/>
+        <package android:name="klye.plugin.sk"/>
+        <package android:name="klye.plugin.sl"/>
+        <package android:name="klye.plugin.so"/>
+        <package android:name="klye.plugin.s2"/>
+        <package android:name="klye.plugin.we"/>
+        <package android:name="klye.plugin.tce"/>
+        <package android:name="klye.plugin.nr"/>
+        <package android:name="klye.plugin.st"/>
+        <package android:name="klye.plugin.su"/>
+        <package android:name="klye.plugin.su2"/>
+        <package android:name="klye.plugin.sw"/>
+        <package android:name="klye.plugin.ss"/>
+        <package android:name="klye.plugin.sv"/>
+        <package android:name="klye.plugin.al"/>
+        <package android:name="klye.plugin.syc"/>
+        <package android:name="klye.plugin.tl"/>
+        <package android:name="klye.plugin.ty"/>
+        <package android:name="klye.plugin.tg"/>
+        <package android:name="klye.plugin.tg"/>
+        <package android:name="klye.plugin.tg"/>
+        <package android:name="klye.plugin.bbr"/>
+        <package android:name="klye.plugin.ta"/>
+        <package android:name="klye.plugin.kb"/>
+        <package android:name="klye.plugin.tt"/>
+        <package android:name="klye.plugin.te"/>
+        <package android:name="klye.plugin.x8"/>
+        <package android:name="klye.plugin.tet"/>
+        <package android:name="klye.plugin.th"/>
+        <package android:name="klye.plugin.bo1"/>
+        <package android:name="klye.plugin.tf"/>
+        <package android:name="klye.plugin.ti"/>
+        <package android:name="klye.plugin.tpi"/>
+        <package android:name="klye.plugin.tp1"/>
+        <package android:name="klye.plugin.to"/>
+        <package android:name="klye.plugin.ts"/>
+        <package android:name="klye.plugin.tn"/>
+        <package android:name="klye.plugin.tr"/>
+        <package android:name="klye.plugin.tk"/>
+        <package android:name="klye.plugin.tus"/>
+        <package android:name="klye.plugin.tv"/>
+        <package android:name="klye.plugin.tw"/>
+        <package android:name="klye.plugin.shn"/>
+        <package android:name="klye.plugin.ug"/>
+        <package android:name="klye.plugin.uk"/>
+        <package android:name="klye.plugin.tau"/>
+        <package android:name="klye.plugin.ug"/>
+        <package android:name="klye.plugin.uz"/>
+        <package android:name="klye.plugin.uz_RU"/>
+        <package android:name="klye.plugin.uz_UZ"/>
+        <package android:name="klye.plugin.ve"/>
+        <package android:name="klye.plugin.vec"/>
+        <package android:name="klye.plugin.vi"/>
+        <package android:name="klye.plugin.vo"/>
+        <package android:name="klye.plugin.wa"/>
+        <package android:name="klye.plugin.fy"/>
+        <package android:name="klye.plugin.wr"/>
+        <package android:name="klye.plugin.wo"/>
+        <package android:name="klye.plugin.wc1"/>
+        <package android:name="klye.plugin.x1"/>
+        <package android:name="klye.plugin.x2"/>
+        <package android:name="klye.plugin.xh"/>
+        <package android:name="klye.plugin.ii"/>
+        <package android:name="klye.plugin.yi"/>
+        <package android:name="klye.plugin.yo"/>
+        <package android:name="klye.plugin.di"/>
+        <package android:name="klye.plugin.za"/>
+        <package android:name="klye.plugin.zu"/>
+        <package android:name="klye.plugin.zh_ZM"/>
+    </queries>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_USER_DICTIONARY"/>
+    <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY"/>
+    <supports-screens android:anyDensity="true" android:largeScreens="true" android:normalScreens="true" android:resizeable="true" android:smallScreens="true" android:xlargeScreens="true"/>
+    <application android:enableOnBackInvokedCallback="false" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:extractNativeLibs="false" android:hardwareAccelerated="true" android:icon="@drawable/ic_launcher" android:label="@string/app_name" android:name="kl.ime.oh.A" android:supportsRtl="true" android:theme="@style/AppTheme">
+        <service android:exported="true" android:label="@string/app_name" android:name="kl.ime.oh.I" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod"/>
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/ime_method"/>
+        </service>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:name="kl.ime.oh.M">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/sts" android:name="kl.ime.oh.BQS">
+            <intent-filter>
+                <action android:name="kl.ime.oh"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/title_activity_m" android:name="kl.ime.oh.VO">
+            <intent-filter>
+                <action android:name="kl.ime.oh"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:name="kl.ime.oh.SP">
+            <intent-filter>
+                <action android:name="kl.ime.oh.sp"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/ie" android:name="kl.ime.oh.IESet">
+            <intent-filter>
+                <action android:name="kl.ime.oh.ie"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/ie" android:name="kl.ime.oh.IEAT">
+            <intent-filter>
+                <action android:name="kl.ime.oh.ieat"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/ie" android:name="kl.ime.oh.IEUD">
+            <intent-filter>
+                <action android:name="kl.ime.oh.ieud"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:label="@string/ie" android:name="kl.ime.oh.IENW">
+            <intent-filter>
+                <action android:name="kl.ime.oh.ienw"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="true" android:label="@string/title_activity_m" android:name="kl.ime.oh.SA" android:uiOptions="splitActionBarWhenNarrow">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
