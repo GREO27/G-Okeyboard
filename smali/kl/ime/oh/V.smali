@@ -157,7 +157,7 @@
 
 .field public sbcl:Landroid/widget/SeekBar$OnSeekBarChangeListener;
 
-.field final sf:Landroid/graphics/Typeface;
+.field public final sf:Landroid/graphics/Typeface;
 
 .field private td:[Ljava/lang/CharSequence;
 

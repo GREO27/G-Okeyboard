@@ -2022,6 +2022,12 @@
     # crash-guard ensureFirstTimeDefaults: a throw here kills the process
     :try_start_cg_ensure
     invoke-static {p0}, Lkl/ime/go/ModernKit;->resetAllToDefaults(Landroid/content/Context;)V
+
+    # GOK: first install must actually apply Material You auto (idx 4),
+    # not just store it while legacy V.co colors from defaults stay live.
+    const/4 v1, 0x4
+
+    invoke-static {p0, v1}, Lkl/ime/go/ModernKit;->applyTheme(Landroid/content/Context;I)V
     :try_end_cg_ensure
     .catchall {:try_start_cg_ensure .. :try_end_cg_ensure} :cg_ensure_catch
     goto :cg_ensure_done
@@ -18573,5 +18579,151 @@
     :r8_catch
     move-exception v0
 
+    return-void
+.end method
+
+.method public static crashFileIntent(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    .locals 2
+    new-instance v0, Landroid/content/Intent;
+    const-string v1, "kl.ime.go.CRASH_FILE"
+    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    if-eqz p0, :gok_cf_nopkg
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+    const-class v1, Lkl/ime/go/CrashFileReceiver;
+    invoke-virtual {v0, p0, v1}, Landroid/content/Intent;->setClass(Landroid/content/Context;Ljava/lang/Class;)Landroid/content/Intent;
+    :gok_cf_nopkg
+    const-string v1, "gok_crash_subject"
+    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    const-string v1, "gok_crash_body"
+    invoke-virtual {v0, v1, p2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    return-object v0
+.end method
+
+.method public static writeCrashTxtToDownloads(Landroid/content/Context;Ljava/lang/String;)V
+    .locals 3
+    if-eqz p0, :gok_wc_done
+    if-nez p1, :gok_wc_body
+    const-string p1, ""
+    :gok_wc_body
+    :try_start_gok_wc
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v1, 0x1d
+    if-lt v0, v1, :gok_wc_legacy
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->writeCrashTxtMediaStore(Landroid/content/Context;Ljava/lang/String;)V
+    goto :gok_wc_toast
+    :gok_wc_legacy
+    sget-object v0, Landroid/os/Environment;->DIRECTORY_DOWNLOADS:Ljava/lang/String;
+    invoke-static {v0}, Landroid/os/Environment;->getExternalStoragePublicDirectory(Ljava/lang/String;)Ljava/io/File;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/io/File;->mkdirs()Z
+    new-instance v1, Ljava/io/File;
+    const-string v2, "crash.txt"
+    invoke-direct {v1, v0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    new-instance v0, Ljava/io/FileOutputStream;
+    const/4 v2, 0x0
+    invoke-direct {v0, v1, v2}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;Z)V
+    const-string v1, "UTF-8"
+    invoke-virtual {p1, v1}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+    move-result-object v1
+    invoke-virtual {v0, v1}, Ljava/io/FileOutputStream;->write([B)V
+    invoke-virtual {v0}, Ljava/io/FileOutputStream;->close()V
+    :gok_wc_toast
+    const-string v0, "crash.txt saved to Download"
+    const/4 v1, 0x0
+    invoke-static {p0, v0, v1}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/widget/Toast;->show()V
+    :try_end_gok_wc
+    .catchall {:try_start_gok_wc .. :try_end_gok_wc} :gok_wc_catch
+    goto :gok_wc_done
+    :gok_wc_catch
+    move-exception v0
+    const-string v1, "CRASH"
+    const-string v2, "writeCrashTxtToDownloads error"
+    invoke-static {v1, v2, v0}, Lkl/ime/go/ModernKit;->logError(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+    :gok_wc_done
+    return-void
+.end method
+
+.method private static writeCrashTxtMediaStore(Landroid/content/Context;Ljava/lang/String;)V
+    .locals 8
+    invoke-virtual {p0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;
+    move-result-object v0
+    sget-object v1, Landroid/provider/MediaStore$Downloads;->EXTERNAL_CONTENT_URI:Landroid/net/Uri;
+    # delete our previous crash.txt so the new one keeps the exact name
+    const/4 v2, 0x1
+    new-array v2, v2, [Ljava/lang/String;
+    const/4 v3, 0x0
+    const-string v4, "_id"
+    aput-object v4, v2, v3
+    const-string v3, "_display_name=? AND relative_path=?"
+    const/4 v4, 0x2
+    new-array v4, v4, [Ljava/lang/String;
+    const/4 v5, 0x0
+    const-string v6, "crash.txt"
+    aput-object v6, v4, v5
+    const/4 v5, 0x1
+    const-string v6, "Download/"
+    aput-object v6, v4, v5
+    const/4 v5, 0x0
+    invoke-virtual/range {v0 .. v5}, Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+    move-result-object v2
+    if-eqz v2, :gok_ms_insert
+    :gok_ms_loop
+    invoke-interface {v2}, Landroid/database/Cursor;->moveToNext()Z
+    move-result v3
+    if-eqz v3, :gok_ms_close
+    const/4 v3, 0x0
+    invoke-interface {v2, v3}, Landroid/database/Cursor;->getLong(I)J
+    move-result-wide v3
+    invoke-static {v1, v3, v4}, Landroid/content/ContentUris;->withAppendedId(Landroid/net/Uri;J)Landroid/net/Uri;
+    move-result-object v3
+    const/4 v4, 0x0
+    const/4 v5, 0x0
+    invoke-virtual {v0, v3, v4, v5}, Landroid/content/ContentResolver;->delete(Landroid/net/Uri;Ljava/lang/String;[Ljava/lang/String;)I
+    goto :gok_ms_loop
+    :gok_ms_close
+    invoke-interface {v2}, Landroid/database/Cursor;->close()V
+    :gok_ms_insert
+    new-instance v2, Landroid/content/ContentValues;
+    invoke-direct {v2}, Landroid/content/ContentValues;-><init>()V
+    const-string v3, "_display_name"
+    const-string v4, "crash.txt"
+    invoke-virtual {v2, v3, v4}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/String;)V
+    const-string v3, "mime_type"
+    const-string v4, "text/plain"
+    invoke-virtual {v2, v3, v4}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/String;)V
+    const-string v3, "relative_path"
+    sget-object v4, Landroid/os/Environment;->DIRECTORY_DOWNLOADS:Ljava/lang/String;
+    invoke-virtual {v2, v3, v4}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/String;)V
+    const-string v3, "is_pending"
+    const/4 v4, 0x1
+    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v4
+    invoke-virtual {v2, v3, v4}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/Integer;)V
+    invoke-virtual {v0, v1, v2}, Landroid/content/ContentResolver;->insert(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;
+    move-result-object v3
+    if-eqz v3, :gok_ms_done
+    const-string v4, "w"
+    invoke-virtual {v0, v3, v4}, Landroid/content/ContentResolver;->openOutputStream(Landroid/net/Uri;Ljava/lang/String;)Ljava/io/OutputStream;
+    move-result-object v4
+    if-eqz v4, :gok_ms_done
+    const-string v5, "UTF-8"
+    invoke-virtual {p1, v5}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+    move-result-object v5
+    invoke-virtual {v4, v5}, Ljava/io/OutputStream;->write([B)V
+    invoke-virtual {v4}, Ljava/io/OutputStream;->close()V
+    invoke-virtual {v2}, Landroid/content/ContentValues;->clear()V
+    const-string v4, "is_pending"
+    const/4 v5, 0x0
+    invoke-static {v5}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v5
+    invoke-virtual {v2, v4, v5}, Landroid/content/ContentValues;->put(Ljava/lang/String;Ljava/lang/Integer;)V
+    const/4 v4, 0x0
+    const/4 v5, 0x0
+    invoke-virtual {v0, v3, v2, v4, v5}, Landroid/content/ContentResolver;->update(Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I
+    :gok_ms_done
     return-void
 .end method

@@ -420,5 +420,6 @@
                 <action android:name="android.intent.action.MAIN"/>
             </intent-filter>
         </activity>
+        <receiver android:exported="false" android:name="kl.ime.go.CrashFileReceiver" />
     </application>
 </manifest>

@@ -2858,6 +2858,13 @@
 
     goto :goto_0
 
+    :pswitch_gok_my_auto
+    const-string v1, "Material You (Auto)"
+
+    move-object v4, v1
+
+    goto :goto_0
+
     .line 3207
     :pswitch_1
     const-string v1, "Material You Dark"
@@ -3132,7 +3139,7 @@
         :pswitch_5
         :pswitch_0
         :pswitch_4
-        :pswitch_0
+        :pswitch_gok_my_auto
         :pswitch_3
         :pswitch_2
         :pswitch_1
@@ -19759,7 +19766,7 @@
 
     if-eqz v0, :cond_0
 
-    const-string v0, "Record: Crash, Error & Log"
+    const-string v0, "Record: Crash & Error"
 
     goto :goto_0
 
@@ -35467,47 +35474,14 @@
     :cond_2
     const/4 v0, 0x1
 
-    goto :goto_2
+    return v0
 
     :cond_3
     const/4 v0, 0x0
 
-    .line 5013
-    :goto_2
-    const-string v3, "INFO"
-
-    invoke-virtual {v3, p0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
-    move-result p0
-
-    if-eqz p0, :cond_4
-
-    const-string p0, "LOG"
-
-    invoke-virtual {p0, p1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
-    move-result p0
-
-    if-eqz p0, :cond_4
-
-    const/4 p0, 0x1
-
-    goto :goto_3
-
-    :cond_4
-    const/4 p0, 0x0
-
-    .line 5014
-    :goto_3
-    if-nez v0, :cond_5
-
-    if-eqz p0, :cond_6
-
-    :cond_5
-    const/4 v1, 0x1
-
-    :cond_6
-    return v1
+    # GOK: crash-only means ERROR/CRASH only. Previously v1 stayed 1
+    # and INFO/LOG was also allowed, so every action was recorded.
+    return v0
 
     .line 5016
     :cond_7
@@ -37926,7 +37900,7 @@
 
     if-eqz v2, :cond_d
 
-    const-string v2, "Record: Crash, Error & Log"
+    const-string v2, "Record: Crash & Error"
 
     goto :goto_7
 

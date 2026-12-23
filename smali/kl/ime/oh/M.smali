@@ -480,7 +480,7 @@
     .line 931
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "Error! Please let the developer know about this issue. msg="
+    const-string v3, "Error! Tap this notification to save crash.txt to Download. msg="
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -561,7 +561,7 @@
     move-result-object v0
 
     .line 934
-    invoke-static {p0, v0}, Lkl/ime/oh/M;->em(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    invoke-static {v1, p0, v0}, Lkl/ime/go/ModernKit;->crashFileIntent(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
 
     move-result-object p0
 
@@ -2019,12 +2019,34 @@
 
     const/4 v2, 0x0
 
-    const/high16 v3, 0x4000000
+    const v3, 0x4800000
 
-    .line 605
+    # GOK: crash notification tap writes Download/crash.txt via receiver,
+    # no longer opens Honso Gmail.
+    invoke-virtual {p2}, Landroid/content/Intent;->getAction()Ljava/lang/String;
+
+    move-result-object v4
+
+    const-string v5, "kl.ime.go.CRASH_FILE"
+
+    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-eqz v4, :gok_noti_activity
+
+    invoke-static {p0, v2, p2, v3}, Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+
+    move-result-object p2
+
+    goto :gok_noti_done
+
+    :gok_noti_activity
     invoke-static {p0, v2, p2, v3}, Landroid/app/PendingIntent;->getActivity(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
 
     move-result-object p2
+
+    :gok_noti_done
 
     .line 606
     # P1-4: create channel (API 26+) and build with it
