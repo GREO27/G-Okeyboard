@@ -7346,9 +7346,6 @@
     :catchall_12
     move-exception v0
 
-    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
-    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
-
     .line 454
     sget-object v11, Lkl/ime/oh/M;->w:Lkl/ime/oh/W;
 

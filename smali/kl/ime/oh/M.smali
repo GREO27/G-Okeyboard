@@ -280,7 +280,7 @@
 .method public static cl()Landroid/content/Intent;
     .locals 1
 
-    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.0.3"
+    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.0.4"
 
     .line 1106
     invoke-static {v0}, Lkl/ime/oh/M;->wp(Ljava/lang/String;)Landroid/content/Intent;
@@ -2485,9 +2485,6 @@
     :catchall_0
     move-exception p1
 
-    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
-    invoke-static {p1}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
-
     instance-of v0, p1, Landroid/content/ActivityNotFoundException;
 
     if-nez v0, :cond_5
@@ -3121,9 +3118,6 @@
 
     :catch_p14_req
     move-exception v0
-
-    # Item 4 (0.0.3-pr): record swallowed exception (throttled)
-    invoke-static {v0}, Lkl/ime/go/ModernKit;->logCaught(Ljava/lang/Object;)V
 
     return-void
 .end method
