@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ListView android:id="@id/lv" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    <LinearLayout android:orientation="vertical" android:id="@id/lv2" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <MultiAutoCompleteTextView android:id="@id/ev" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="@string/sg6" android:minLines="3" android:inputType="textCapSentences|textMultiLine" android:textCursorDrawable="@null" />
+        <EditText android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="******" android:inputType="textPassword" />
+        <EditText android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="1234" android:inputType="number" />
+        <EditText android:layout_width="fill_parent" android:layout_height="wrap_content" android:hint="Test2" android:inputType="textNoSuggestions" android:imeActionLabel="Test2" />
+    </LinearLayout>
+</LinearLayout>
