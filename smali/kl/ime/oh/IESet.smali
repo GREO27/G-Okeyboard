@@ -72,9 +72,10 @@
     if-eqz v3, :cond_1
 
     .line 107
-    invoke-direct {p0, v0}, Lkl/ime/oh/IESet;->imc(Landroid/net/Uri;)V
+    # item10: confirm before applying imported settings file
+    invoke-direct {p0, v0, v2}, Lkl/ime/oh/IESet;->showImportConfirm(Landroid/net/Uri;Z)V
 
-    goto/16 :goto_2
+    return v2
 
     .line 108
     :cond_1
@@ -773,6 +774,25 @@
 
     if-ne v7, v2, :cond_b
 
+    # item10: drop unknown/foreign keys, skip empty type
+    aget-object v8, v5, v0
+
+    invoke-static {v8}, Lkl/ime/oh/IESet;->isAllowedImportKey(Ljava/lang/String;)Z
+
+    move-result v8
+
+    if-eqz v8, :cond_a
+
+    const/4 v8, 0x2
+
+    aget-object v8, v5, v8
+
+    invoke-virtual {v8}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v8
+
+    if-nez v8, :cond_a
+
     const/4 v7, 0x2
 
     .line 396
@@ -957,6 +977,17 @@
 
     aget-object v5, v5, v1
 
+    invoke-virtual {v5}, Ljava/lang/String;->length()I
+
+    move-result v7
+
+    if-nez v7, :item10_bool
+
+    const/4 v5, 0x0
+
+    goto :goto_1
+
+    :item10_bool
     invoke-virtual {v5, v0}, Ljava/lang/String;->charAt(I)C
 
     move-result v5
@@ -1056,6 +1087,22 @@
 
     if-ne v1, v2, :cond_7
 
+    # item10: drop unknown/foreign keys
+    const/4 v1, 0x0
+
+    aget-object v1, p1, v1
+
+    invoke-static {v1}, Lkl/ime/oh/IESet;->isAllowedImportKey(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-nez v1, :item10_pi_ok
+
+    const/4 p1, 0x0
+
+    return-object p1
+
+    :item10_pi_ok
     const/4 v1, 0x2
 
     .line 335
@@ -1063,6 +1110,17 @@
 
     const/4 v2, 0x0
 
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v3
+
+    if-eqz v3, :item10_pi_type
+
+    const/4 p1, 0x0
+
+    return-object p1
+
+    :item10_pi_type
     invoke-virtual {v1, v2}, Ljava/lang/String;->charAt(I)C
 
     move-result v1
@@ -1218,6 +1276,12 @@
     aget-object v0, p1, v2
 
     aget-object p1, p1, v4
+
+    invoke-virtual {p1}, Ljava/lang/String;->length()I
+
+    move-result v1
+
+    if-eqz v1, :cond_6
 
     invoke-virtual {p1, v2}, Ljava/lang/String;->charAt(I)C
 
@@ -1535,6 +1599,198 @@
 .end method
 
 
+# item10: explicit allowlist of known preference keys for settings import.
+# Exact keys harvested from DefaultSettings, res/xml preference keys and
+# known key constants in code. Deliberately excluded: Sy1/Sy2 and kmj*
+# (never exported), modern_clipboard_history_v1, modern_notes_text,
+# modern_init_greo_v4, ver, S.WPU, V.WP, V.WP.L (wallpaper URI/flags).
+# Bounded families cover indexed keys (colors, emoji rows, gestures,
+# saved inversions) and per-language layout keys (lo<lang>, DIYs.<lang>).
+.method public static isAllowedImportKey(Ljava/lang/String;)Z
+    .locals 3
+
+    const/4 v0, 0x0
+
+    if-eqz p0, :cond_no
+
+    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v1
+
+    if-nez v1, :cond_no
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v2, "|"
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v2, "|AP.seq|BQ.ja|BQ.lg|BQ.zh|C.be|C.p|C.sdi|CM.pp|CM.sz|CN|DIY123.d|DIYs..Lin|DIYs.ain|E.ine1|E.ine2|EMJ.ios|HW.ar|HW.pt|I.AP|I.APFR|I.P|I.P.en|I.P.in|I.P.ja|I.P.jv|I.P.ko|I.TLX|I.VNI|I.aA|I.ac|I.acr|I.acx|I.acx2|I.adel|I.as|I.asp|I.asw|I.awd|I.bk|I.calc|I.cc|I.crc|I.es|I.gml|I.gs|I.hok|I.hsb|I.isbs|I.nwp|I.obc|I.pr|I.ps|I.pw|I.pwlm|I.shk|I.shs|I.sp2|I.sw|I.t9a|I.t9t|I.tr|I.trn|I.ttc|I.updn|I.vo|Ja|Ja.as|K.2abc|K.MT|K.asw|K.au|K.del|K.el|K.fs|K.fs.L|K.fs2|K.fs2.L|K.gh|K.gh.L|K.ghl|K.gi|K.gkd|K.gs00|K.gs01|K.gs02|K.gs03|K.gs1|K.gs10|K.gs11|K.gs12|K.gs13|K.gs2|K.gs20|K.gs21|K.gs22|K.gs23|K.gw|K.gw.L|K.gwl|K.lp|K.lpl|K.ls|K.mtt|K.pd|K.pd.L|K.pp|K.ra0|K.ra1|K.ra2|K.ra3|K.rx|K.rx.L|K.rxL|K.rxl|K.sa|K.sal|K.sbl|K.sc1|K.sc2|K.sc3|K.scm|K.sfs|K.skb|K.snd|K.ss1|K.th|K.th.L|K.vb|L.123|L.FN|L.d123|L.ed1|L.emj|L.lang|L.ncb|L.t9b|MDFR|Main|NW.mt|PK.agk|PK.lk|PK.pk|PK.rk|PK.stk|PK.t9|PK.tk|PK.tl|PK.vk|S.at|S.dk|S.dm|S.emj0|S.emj1|S.emj10|S.emj11|S.emj12|S.emj13|S.emj14|S.emj15|S.emj16|S.emj17|S.emj18|S.emj19|S.emj2|S.emj20|S.emj21|S.emj22|S.emj23|S.emj24|S.emj25|S.emj26|S.emj27|S.emj28|S.emj29|S.emj3|S.emj30|S.emj31|S.emj32|S.emj33|S.emj34|S.emj35|S.emj36|S.emj37|S.emj38|S.emj39|S.emj4|S.emj40|S.emj41|S.emj42|S.emj43|S.emj44|S.emj45|S.emj46|S.emj47|S.emj48|S.emj49|S.emj5|S.emj50|S.emj51|S.emj52|S.emj53|S.emj54|S.emj55|S.emj56|S.emj57|S.emj58|S.emj59|S.emj6|S.emj7|S.emj8|S.emj9|S.sh|TE.rt|TE.to|UD.sz|V.FB|V.H|V.H.L|V.W|V.W.L|V.X|V.X.L|V.Y|V.Y.L|V.bh|V.bh.L|V.bm|V.bm.L|V.brh|V.brh.L|V.co0|V.co1|V.co10|V.co11|V.co12|V.co13|V.co14|V.co15|V.co16|V.co17|V.co18|V.co2|V.co3|V.co4|V.co5|V.co6|V.co7|V.co8|V.co9|V.ds|V.dt|V.fd|V.fs|V.fs.L|V.mt|V.sm|V.sm.L|V.tm|V.tm.L|Zh|Zh.cj|Zh.fws|Zh.gl|Zh.hw|Zh.hz|Zh.hz1|Zh.jl|Zh.jt|Zh.mh|Zh.sy|Zh.ty|abt|koh|lay|lc|lg|lo|lo.Lin|loain|loin|mbs|modern_app_lang|modern_cb_keep_permanent|modern_cb_limit|modern_cb_unlimited|modern_gboard_layout|modern_hide_change_popup|modern_inv_active|modern_inv_saved_0|modern_inv_saved_1|modern_inv_saved_10|modern_inv_saved_11|modern_inv_saved_12|modern_inv_saved_13|modern_inv_saved_14|modern_inv_saved_15|modern_inv_saved_16|modern_inv_saved_17|modern_inv_saved_18|modern_inv_saved_2|modern_inv_saved_4|modern_inv_saved_5|modern_inv_saved_6|modern_inv_saved_8|modern_keep_open_autofill|modern_key_shape|modern_log_crash_only|modern_save_clip_to_ud|modern_theme_idx|myzw|sh|wp|"
+
+    invoke-virtual {v2, v1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_yes
+
+    const-string v1, "(V\\.co|S\\.emj|K\\.gs|modern_inv_saved_)[0-9]{1,2}|(K\\.ra|K\\.sc|E\\.ine|Zh\\.mh)[0-9]|lo[a-z]{2,3}|lo\\.L[a-z]{2,3}|DIYs\\.[a-z]{2,3}|DIYs\\.\\.L[a-z]{2,3}"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_no
+
+    :cond_yes
+    const/4 v0, 0x1
+
+    :cond_no
+    return v0
+.end method
+
+# item10: confirmation dialog before any imported settings are applied.
+# Cancel/dismiss applies nothing. Fail closed if the dialog cannot show.
+.method private showImportConfirm(Landroid/net/Uri;Z)V
+    .locals 4
+
+    invoke-virtual {p0}, Lkl/ime/oh/IESet;->isFinishing()Z
+
+    move-result v0
+
+    if-nez v0, :cond_ret0
+
+    invoke-virtual {p0}, Lkl/ime/oh/IESet;->isDestroyed()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_ok
+
+    :cond_ret0
+    return-void
+
+    :cond_ok
+    const/4 v0, 0x0
+
+    const/4 v1, 0x0
+
+    :try_start_0
+    new-instance v0, Landroid/app/AlertDialog$Builder;
+
+    invoke-direct {v0, p0}, Landroid/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
+
+    const-string v2, "Import settings"
+
+    invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
+
+    if-eqz p2, :cond_msg_editor
+
+    const-string v2, "Apply settings from this file? Current settings will be overwritten. Unknown keys will be ignored."
+
+    goto :goto_msg
+
+    :cond_msg_editor
+    const-string v2, "Apply these settings? Current settings will be overwritten. Unknown keys will be ignored."
+
+    :goto_msg
+    invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
+
+    const/4 v2, 0x1
+
+    invoke-virtual {v0, v2}, Landroid/app/AlertDialog$Builder;->setCancelable(Z)Landroid/app/AlertDialog$Builder;
+
+    new-instance v1, Lkl/ime/oh/IESet$3;
+
+    invoke-direct {v1, p0, p1, p2}, Lkl/ime/oh/IESet$3;-><init>(Lkl/ime/oh/IESet;Landroid/net/Uri;Z)V
+
+    const v2, 0x104000a
+
+    invoke-virtual {v0, v2, v1}, Landroid/app/AlertDialog$Builder;->setPositiveButton(ILandroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
+
+    const/high16 v2, 0x1040000
+
+    const/4 v3, 0x0
+
+    invoke-virtual {v0, v2, v3}, Landroid/app/AlertDialog$Builder;->setNegativeButton(ILandroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
+
+    if-eqz p2, :cond_show
+
+    new-instance v1, Lkl/ime/oh/IESet$1;
+
+    invoke-direct {v1, p0}, Lkl/ime/oh/IESet$1;-><init>(Lkl/ime/oh/IESet;)V
+
+    invoke-virtual {v0, v1}, Landroid/app/AlertDialog$Builder;->setOnDismissListener(Landroid/content/DialogInterface$OnDismissListener;)Landroid/app/AlertDialog$Builder;
+
+    :cond_show
+    invoke-virtual {v0}, Landroid/app/AlertDialog$Builder;->show()Landroid/app/AlertDialog;
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    return-void
+
+    :catchall_0
+    move-exception v2
+
+    const/4 v0, 0x0
+
+    const/4 v1, 0x0
+
+    invoke-static {v2}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
+
+    if-eqz p2, :cond_ret
+
+    invoke-virtual {p0}, Lkl/ime/oh/IESet;->finish()V
+
+    :cond_ret
+    return-void
+.end method
+
+.method confirmImportFile(Landroid/net/Uri;)V
+    .locals 0
+
+    if-eqz p1, :cond_fin
+
+    invoke-direct {p0, p1}, Lkl/ime/oh/IESet;->imc(Landroid/net/Uri;)V
+
+    :cond_fin
+    invoke-virtual {p0}, Lkl/ime/oh/IESet;->finish()V
+
+    return-void
+.end method
+
+.method confirmEditorSave()V
+    .locals 2
+
+    :try_start_0
+    invoke-direct {p0}, Lkl/ime/oh/IESet;->parse()V
+
+    invoke-virtual {p0}, Lkl/ime/oh/IESet;->finish()V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    return-void
+
+    :catchall_0
+    move-exception v0
+
+    const-string v1, "Invalid settings"
+
+    invoke-static {p0, v1}, Lkl/ime/oh/M;->msg(Landroid/content/Context;Ljava/lang/String;)V
+
+    invoke-static {v0}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
+
+    return-void
+.end method
+
 # virtual methods
 .method protected fn()Ljava/lang/String;
     .locals 2
@@ -1637,28 +1893,12 @@
 .method public onSave()V
     .locals 2
 
-    .line 502
-    :try_start_0
-    invoke-direct {p0}, Lkl/ime/oh/IESet;->parse()V
+    # item10: confirm before applying editor/pasted settings
+    const/4 v0, 0x0
 
-    .line 503
-    invoke-virtual {p0}, Lkl/ime/oh/IESet;->finish()V
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    const/4 v1, 0x0
 
-    goto :goto_0
+    invoke-direct {p0, v0, v1}, Lkl/ime/oh/IESet;->showImportConfirm(Landroid/net/Uri;Z)V
 
-    :catchall_0
-    move-exception v0
-
-    const-string v1, "Invalid settings"
-
-    .line 505
-    invoke-static {p0, v1}, Lkl/ime/oh/M;->msg(Landroid/content/Context;Ljava/lang/String;)V
-
-    .line 506
-    invoke-static {v0}, Lkl/ime/oh/M;->l(Ljava/lang/Throwable;)V
-
-    :goto_0
     return-void
 .end method

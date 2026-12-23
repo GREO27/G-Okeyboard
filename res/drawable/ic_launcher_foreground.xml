@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Item 7: existing ic_launcher.png artwork as the adaptive foreground.
+     No inset: the artwork's own padding already keeps the glyph inside
+     the 66dp safe zone of the 108dp adaptive layer, and its dark square
+     extends past the masked viewport so no seam shows against the
+     background colour. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher"
+    android:inset="0%" />

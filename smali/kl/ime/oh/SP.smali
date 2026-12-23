@@ -420,6 +420,9 @@
     # R5: edge-to-edge system-bar insets (Android 15+)
     invoke-static {p0}, Lkl/ime/go/ImeNavColor;->gokApplySystemBarInsets(Landroid/app/Activity;)V
 
+    # Item 6: predictive back (API 33+ callback, guarded inside)
+    invoke-static {p0}, Lkl/ime/go/PredictiveBack;->register(Landroid/app/Activity;)V
+
     invoke-static {p0}, Lkl/ime/go/ModernKit;->handleCustomColorActivity(Landroid/app/Activity;)Z
 
     move-result v0

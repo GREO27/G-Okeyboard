@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Item 7: adaptive icon (API 26+). Legacy PNGs in res/mipmap-*/ and
+     res/drawable-*/ remain the fallback below API 26. The foreground is
+     the existing ic_launcher.png artwork: its dark rounded square merges
+     with the background colour, and the glyph sits inside the adaptive
+     safe zone. Monochrome (API 33+ themed icons) is derived from the
+     same artwork's bright glyph. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

@@ -280,7 +280,7 @@
 .method public static cl()Landroid/content/Intent;
     .locals 1
 
-    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.0.41"
+    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.0.5"
 
     .line 1106
     invoke-static {v0}, Lkl/ime/oh/M;->wp(Ljava/lang/String;)Landroid/content/Intent;
@@ -2858,6 +2858,9 @@
 
     # R5: edge-to-edge system-bar insets (Android 15+)
     invoke-static {p0}, Lkl/ime/go/ImeNavColor;->gokApplySystemBarInsets(Landroid/app/Activity;)V
+
+    # Item 6: predictive back (API 33+ callback, guarded inside)
+    invoke-static {p0}, Lkl/ime/go/PredictiveBack;->register(Landroid/app/Activity;)V
 
     .line 397
     invoke-virtual {p0}, Lkl/ime/oh/M;->getApplicationContext()Landroid/content/Context;

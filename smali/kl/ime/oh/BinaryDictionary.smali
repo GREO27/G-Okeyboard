@@ -484,6 +484,160 @@
 .method private native isValidWordNative(Ljava/nio/ByteBuffer;[CI)Z
 .end method
 
+# Item11: basic validation of plugin dictionary data before it is handed to
+# native code (libjni_ime.so Dictionary, which does no bounds checking).
+# Mirrors the native header dispatch exactly: latest format iff
+# data[0] >= 200 && data[1] == 2 (2-byte header, trie starts at offset 2);
+# otherwise old format (trie starts at offset 0, data[0] is root count).
+# Checks: size in [4, 8 MiB], root count != 0, and root-level node layout
+# (char, flags, optional 22-bit child address, optional freq byte) stays
+# inside the buffer, with child addresses inside the buffer. For the
+# latest format only the first root node is parsed, because terminal
+# nodes there carry a bigram tail whose exact layout is not replicated
+# here; rejecting on a guessed layout could break working plugins.
+# Any failure returns false and the caller skips the dictionary
+# (null buffer; every native entry point already guards null).
+# Registers: v0=len, v1=trie start, v2=pos, v3=root nodes left,
+# v4/v5=scratch, v6=terminal flag. All int-typed on every path.
+.method private static validDict([B)Z
+    .locals 7
+
+    if-eqz p0, :vd_bad
+
+    array-length v0, p0
+
+    const/16 v4, 0x4
+
+    if-lt v0, v4, :vd_bad
+
+    const v4, 0x800000
+
+    if-gt v0, v4, :vd_bad
+
+    const/4 v1, 0x0
+
+    const/4 v4, 0x0
+
+    aget-byte v4, p0, v4
+
+    and-int/lit16 v4, v4, 0xff
+
+    const/16 v5, 0xc8
+
+    if-lt v4, v5, :vd_have_start
+
+    const/4 v4, 0x1
+
+    aget-byte v4, p0, v4
+
+    and-int/lit16 v4, v4, 0xff
+
+    const/4 v5, 0x2
+
+    if-ne v4, v5, :vd_have_start
+
+    const/4 v1, 0x2
+
+    :vd_have_start
+    add-int/lit8 v2, v1, 0x2
+
+    if-le v0, v2, :vd_bad
+
+    aget-byte v3, p0, v1
+
+    and-int/lit16 v3, v3, 0xff
+
+    if-eqz v3, :vd_bad
+
+    add-int/lit8 v2, v1, 0x1
+
+    :vd_node_loop
+    if-eqz v3, :vd_good
+
+    if-ge v2, v0, :vd_bad
+
+    aget-byte v4, p0, v2
+
+    and-int/lit16 v4, v4, 0xff
+
+    add-int/lit8 v2, v2, 0x1
+
+    const/16 v5, 0xff
+
+    if-ne v4, v5, :vd_char_done
+
+    add-int/lit8 v2, v2, 0x2
+
+    :vd_char_done
+    if-ge v2, v0, :vd_bad
+
+    aget-byte v4, p0, v2
+
+    and-int/lit16 v4, v4, 0xff
+
+    add-int/lit8 v2, v2, 0x1
+
+    and-int/lit16 v6, v4, 0x80
+
+    and-int/lit8 v5, v4, 0x40
+
+    if-eqz v5, :vd_no_addr
+
+    add-int/lit8 v5, v2, 0x1
+
+    if-ge v5, v0, :vd_bad
+
+    and-int/lit8 v5, v4, 0x3f
+
+    shl-int/lit8 v5, v5, 0x10
+
+    aget-byte v4, p0, v2
+
+    and-int/lit16 v4, v4, 0xff
+
+    shl-int/lit8 v4, v4, 0x8
+
+    or-int/2addr v5, v4
+
+    add-int/lit8 v4, v2, 0x1
+
+    aget-byte v4, p0, v4
+
+    and-int/lit16 v4, v4, 0xff
+
+    or-int/2addr v5, v4
+
+    if-ge v5, v0, :vd_bad
+
+    add-int/lit8 v2, v2, 0x2
+
+    :vd_no_addr
+    if-eqz v6, :vd_no_freq
+
+    if-ge v2, v0, :vd_bad
+
+    add-int/lit8 v2, v2, 0x1
+
+    :vd_no_freq
+    const/4 v4, 0x2
+
+    if-eq v1, v4, :vd_good
+
+    add-int/lit8 v3, v3, -0x1
+
+    goto :vd_node_loop
+
+    :vd_good
+    const/4 v0, 0x1
+
+    return v0
+
+    :vd_bad
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
 .method private final loadDictionary(Landroid/content/Context;[III)V
     .locals 8
 
@@ -526,7 +680,20 @@
 
     invoke-virtual {v0, v2, v6, v5}, Ljava/io/ByteArrayOutputStream;->write([BII)V
 
-    goto :r1_read_loop
+    # Item11: cap plugin dictionary size while streaming (8 MiB; native
+    # child addresses are 22-bit, so a larger dict is unaddressable anyway).
+    # Oversize data fails closed: dictionary skipped, keyboard stays alive.
+    invoke-virtual {v0}, Ljava/io/ByteArrayOutputStream;->size()I
+
+    move-result v6
+
+    const v7, 0x800000
+
+    if-le v6, v7, :r1_read_loop
+
+    invoke-virtual {v4}, Ljava/io/InputStream;->close()V
+
+    goto :r1_invalid
 
     :r1_read_done
     invoke-virtual {v4}, Ljava/io/InputStream;->close()V
@@ -543,6 +710,13 @@
     array-length v1, v0
 
     if-lez v1, :r1_empty
+
+    # Item11: basic format validation before data reaches native code.
+    invoke-static {v0}, Lkl/ime/oh/BinaryDictionary;->validDict([B)Z
+
+    move-result v3
+
+    if-eqz v3, :r1_invalid
 
     invoke-direct {p0, v1}, Lkl/ime/oh/BinaryDictionary;->alc(I)Ljava/nio/ByteBuffer;
 
@@ -562,6 +736,13 @@
     iput-object v0, p0, Lkl/ime/oh/BinaryDictionary;->mNativeDictDirectBuffer:Ljava/nio/ByteBuffer;
 
     iput v0, p0, Lkl/ime/oh/BinaryDictionary;->mDictLength:I
+
+    :r1_invalid
+    const/4 v1, 0x0
+
+    iput-object v1, p0, Lkl/ime/oh/BinaryDictionary;->mNativeDictDirectBuffer:Ljava/nio/ByteBuffer;
+
+    iput v1, p0, Lkl/ime/oh/BinaryDictionary;->mDictLength:I
     :try_end_r1
     .catchall {:try_start_r1 .. :try_end_r1} :r1_catch
 

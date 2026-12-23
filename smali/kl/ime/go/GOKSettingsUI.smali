@@ -12660,7 +12660,7 @@
 .end method
 
 .method public static importSettingsStream(Ljava/io/BufferedReader;Landroid/content/SharedPreferences;)Z
-    .locals 13
+    .locals 14
 
     .line 4161
     const-string v0, "\n"
@@ -12767,6 +12767,16 @@
 
     .line 4173
     :cond_4
+    # item10: drop unknown/foreign keys
+    invoke-static {v11}, Lkl/ime/oh/IESet;->isAllowedImportKey(Ljava/lang/String;)Z
+
+    move-result v13
+
+    if-nez v13, :item10_stream_ok
+
+    goto :goto_0
+
+    :item10_stream_ok
     aget-object v12, v9, v7
 
     .line 4174

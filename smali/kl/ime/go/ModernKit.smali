@@ -2445,7 +2445,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.0.41-pr"
+    const-string p0, "Version 0.0.5-pr"
 
     return-object p0
 .end method
@@ -6207,6 +6207,10 @@
     const-string v8, "modern_clipboard_history_v1"
 
     invoke-interface {v7, v8, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v7
+
+    invoke-static {v7}, Lkl/ime/go/ModernKit;->gokDecryptClipboard(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v7
 
@@ -11458,6 +11462,173 @@
     return-void
 .end method
 
+.method private static gokClipboardKey()Ljavax/crypto/SecretKey;
+    .locals 6
+    :try_start_0
+    const-string v0, "AndroidKeyStore"
+    invoke-static {v0}, Ljava/security/KeyStore;->getInstance(Ljava/lang/String;)Ljava/security/KeyStore;
+    move-result-object v0
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1}, Ljava/security/KeyStore;->load(Ljava/security/KeyStore$LoadStoreParameter;)V
+    const-string v1, "gok_clipboard_key"
+    invoke-virtual {v0, v1}, Ljava/security/KeyStore;->containsAlias(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :cond_gen
+    const/4 v2, 0x0
+    invoke-virtual {v0, v1, v2}, Ljava/security/KeyStore;->getEntry(Ljava/lang/String;Ljava/security/KeyStore$ProtectionParameter;)Ljava/security/KeyStore$Entry;
+    move-result-object v0
+    check-cast v0, Ljava/security/KeyStore$SecretKeyEntry;
+    invoke-virtual {v0}, Ljava/security/KeyStore$SecretKeyEntry;->getSecretKey()Ljavax/crypto/SecretKey;
+    move-result-object v0
+    return-object v0
+    :cond_gen
+    new-instance v0, Landroid/security/keystore/KeyGenParameterSpec$Builder;
+    const/4 v2, 0x3
+    invoke-direct {v0, v1, v2}, Landroid/security/keystore/KeyGenParameterSpec$Builder;-><init>(Ljava/lang/String;I)V
+    const-string v1, "GCM"
+    const/4 v2, 0x1
+    new-array v2, v2, [Ljava/lang/String;
+    const/4 v3, 0x0
+    aput-object v1, v2, v3
+    invoke-virtual {v0, v2}, Landroid/security/keystore/KeyGenParameterSpec$Builder;->setBlockModes([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+    move-result-object v0
+    const-string v1, "NoPadding"
+    const/4 v2, 0x1
+    new-array v2, v2, [Ljava/lang/String;
+    const/4 v3, 0x0
+    aput-object v1, v2, v3
+    invoke-virtual {v0, v2}, Landroid/security/keystore/KeyGenParameterSpec$Builder;->setEncryptionPaddings([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+    move-result-object v0
+    const/16 v1, 0x100
+    invoke-virtual {v0, v1}, Landroid/security/keystore/KeyGenParameterSpec$Builder;->setKeySize(I)Landroid/security/keystore/KeyGenParameterSpec$Builder;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/security/keystore/KeyGenParameterSpec$Builder;->build()Landroid/security/keystore/KeyGenParameterSpec;
+    move-result-object v0
+    const-string v1, "AES"
+    const-string v2, "AndroidKeyStore"
+    invoke-static {v1, v2}, Ljavax/crypto/KeyGenerator;->getInstance(Ljava/lang/String;Ljava/lang/String;)Ljavax/crypto/KeyGenerator;
+    move-result-object v1
+    invoke-virtual {v1, v0}, Ljavax/crypto/KeyGenerator;->init(Ljava/security/spec/AlgorithmParameterSpec;)V
+    invoke-virtual {v1}, Ljavax/crypto/KeyGenerator;->generateKey()Ljavax/crypto/SecretKey;
+    move-result-object v0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    return-object v0
+    :catchall_0
+    move-exception v0
+    const/4 v0, 0x0
+    return-object v0
+.end method
+
+.method public static gokEncryptClipboard(Ljava/lang/String;)Ljava/lang/String;
+    .locals 6
+    if-nez p0, :cond_0
+    return-object p0
+    :cond_0
+    :try_start_0
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokClipboardKey()Ljavax/crypto/SecretKey;
+    move-result-object v0
+    if-nez v0, :cond_1
+    return-object p0
+    :cond_1
+    const-string v1, "AES/GCM/NoPadding"
+    invoke-static {v1}, Ljavax/crypto/Cipher;->getInstance(Ljava/lang/String;)Ljavax/crypto/Cipher;
+    move-result-object v1
+    const/4 v2, 0x1
+    invoke-virtual {v1, v2, v0}, Ljavax/crypto/Cipher;->init(ILjava/security/Key;)V
+    invoke-virtual {v1}, Ljavax/crypto/Cipher;->getIV()[B
+    move-result-object v0
+    const-string v2, "UTF-8"
+    invoke-virtual {p0, v2}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+    move-result-object p0
+    invoke-virtual {v1, p0}, Ljavax/crypto/Cipher;->doFinal([B)[B
+    move-result-object p0
+    array-length v1, v0
+    array-length v2, p0
+    add-int/2addr v1, v2
+    new-array v1, v1, [B
+    const/4 v2, 0x0
+    array-length v3, v0
+    invoke-static {v0, v2, v1, v2, v3}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+    array-length v0, v0
+    array-length v2, p0
+    const/4 v3, 0x0
+    invoke-static {p0, v3, v1, v0, v2}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+    const/4 p0, 0x2
+    invoke-static {v1, p0}, Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
+    move-result-object p0
+    new-instance v0, Ljava/lang/StringBuilder;
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v1, "enc1:"
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object p0
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object p0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    return-object p0
+    :catchall_0
+    move-exception p0
+    const-string p0, "[]"
+    return-object p0
+.end method
+
+.method public static gokDecryptClipboard(Ljava/lang/String;)Ljava/lang/String;
+    .locals 7
+    if-nez p0, :cond_0
+    return-object p0
+    :cond_0
+    const-string v0, "enc1:"
+    invoke-virtual {p0, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v0
+    if-nez v0, :cond_1
+    return-object p0
+    :cond_1
+    :try_start_0
+    const/4 v0, 0x5
+    invoke-virtual {p0, v0}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+    move-result-object p0
+    const/4 v0, 0x2
+    invoke-static {p0, v0}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+    move-result-object p0
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokClipboardKey()Ljavax/crypto/SecretKey;
+    move-result-object v0
+    if-nez v0, :cond_2
+    new-instance p0, Ljava/lang/IllegalStateException;
+    invoke-direct {p0}, Ljava/lang/IllegalStateException;-><init>()V
+    throw p0
+    :cond_2
+    const/16 v1, 0xc
+    new-array v2, v1, [B
+    const/4 v3, 0x0
+    invoke-static {p0, v3, v2, v3, v1}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
+    array-length v3, p0
+    sub-int/2addr v3, v1
+    const-string v4, "AES/GCM/NoPadding"
+    invoke-static {v4}, Ljavax/crypto/Cipher;->getInstance(Ljava/lang/String;)Ljavax/crypto/Cipher;
+    move-result-object v4
+    new-instance v5, Ljavax/crypto/spec/GCMParameterSpec;
+    const/16 v6, 0x80
+    invoke-direct {v5, v6, v2}, Ljavax/crypto/spec/GCMParameterSpec;-><init>(I[B)V
+    const/4 v2, 0x2
+    invoke-virtual {v4, v2, v0, v5}, Ljavax/crypto/Cipher;->init(ILjava/security/Key;Ljava/security/spec/AlgorithmParameterSpec;)V
+    invoke-virtual {v4, p0, v1, v3}, Ljavax/crypto/Cipher;->doFinal([BII)[B
+    move-result-object p0
+    new-instance v0, Ljava/lang/String;
+    const-string v1, "UTF-8"
+    invoke-direct {v0, p0, v1}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
+    move-object p0, v0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    return-object p0
+    :catchall_0
+    move-exception p0
+    const-string p0, "[]"
+    return-object p0
+.end method
+
 .method public static persistClipboardList(Lkl/ime/oh/CM;)V
     .locals 5
 
@@ -11584,6 +11755,10 @@
 
     .line 950
     invoke-virtual {v1}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lkl/ime/go/ModernKit;->gokEncryptClipboard(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 

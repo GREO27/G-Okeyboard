@@ -17,7 +17,7 @@ Package: `go.okeyboard.prerelease`
 - Di field password, saran kata mengikuti pengaturan aplikasi.
   Kata dari field password tidak pernah dipelajari.
 - Subtype bahasa Indonesia terdaftar ke sistem.
-- Target SDK 35, tampil edge-to-edge.
+- Target SDK 36, predictive back, tampil edge-to-edge.
 - Tidak ada permission internet. Aplikasi ini tidak terhubung ke
   jaringan sama sekali.
 
@@ -58,19 +58,14 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 ## Versi
 
-Versi sekarang **0.0.41-pr** (`versionCode` 203). Revisi satu jenis
-memakai versi tambahan seperti 0.0.41 dengan `versionCode` tetap;
-revisi besar berikutnya 0.0.5-pr (`versionCode` 204).
+Versi sekarang **0.0.5-pr** (`versionCode` 204). Revisi satu jenis
+memakai versi tambahan seperti 0.0.51 dengan `versionCode` tetap.
 
 ## Rencana
 
 - Lokalisasi Indonesia penuh.
-- Enkripsi riwayat clipboard.
-- Target SDK 36 dan predictive back.
-- Adaptive icon.
 - Aksesibilitas TalkBack.
 - Profiling memori/render dan audit baterai sensor.
-- Validasi data kamus plugin dan allowlist impor pengaturan.
 - Pipeline build Gradle resmi.
 
 ## Kredit
