@@ -9089,7 +9089,7 @@
     goto/16 :goto_0
 
     :pswitch_1
-    const-string p1, "↻"
+    const-string p1, "\ue097"
 
     goto/16 :goto_0
 
@@ -9099,7 +9099,7 @@
     goto/16 :goto_0
 
     :pswitch_3
-    const-string p1, "Save"
+    const-string p1, "\u2713"
 
     goto/16 :goto_0
 
@@ -9185,7 +9185,7 @@
     goto/16 :goto_0
 
     :pswitch_f
-    const-string p1, "HD"
+    const-string p1, "\ue08e"
 
     goto/16 :goto_0
 
@@ -9210,12 +9210,12 @@
     goto :goto_0
 
     :pswitch_14
-    const-string p1, "Search"
+    const-string p1, "\ue11a"
 
     goto :goto_0
 
     :pswitch_15
-    const-string p1, "⌕"
+    const-string p1, "\ue115"
 
     goto :goto_0
 
@@ -9230,12 +9230,12 @@
     goto :goto_0
 
     :pswitch_18
-    const-string p1, "🔒"
+    const-string p1, "\ue08c"
 
     goto :goto_0
 
     :pswitch_19
-    const-string p1, "☰"
+    const-string p1, "\ue08f"
 
     goto :goto_0
 
@@ -9245,7 +9245,7 @@
     goto :goto_0
 
     :pswitch_1b
-    const-string p1, "⇧"
+    const-string p1, "\ue090"
 
     goto :goto_0
 
@@ -9265,12 +9265,12 @@
     goto :goto_0
 
     :pswitch_1f
-    const-string p1, "All"
+    const-string p1, "\ue08b"
 
     goto :goto_0
 
     :pswitch_20
-    const-string p1, "Cut"
+    const-string p1, "\u2702"
 
     goto :goto_0
 
@@ -9280,7 +9280,7 @@
     goto :goto_0
 
     :pswitch_22
-    const-string p1, "Copy"
+    const-string p1, "\u2398"
 
     goto :goto_0
 
@@ -9300,12 +9300,12 @@
     goto :goto_0
 
     :pswitch_26
-    const-string p1, "End"
+    const-string p1, "\ue08a"
 
     goto :goto_0
 
     :pswitch_27
-    const-string p1, "Home"
+    const-string p1, "\ue089"
 
     goto :goto_0
 
@@ -9330,7 +9330,7 @@
     goto :goto_0
 
     :cond_4
-    const-string p1, "⌕"
+    const-string p1, "\ue11b"
 
     .line 4599
     :goto_0

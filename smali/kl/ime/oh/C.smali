@@ -1105,6 +1105,42 @@
     .line 763
     invoke-virtual {p1, p2}, Landroid/graphics/Canvas;->clipRect(Landroid/graphics/RectF;)Z
 
+    shr-int/lit8 v2, p4, 0x8
+
+    const/16 v3, 0xf8
+
+    if-ne v2, v3, :cond_gok_norm
+
+    sget-object v2, Lkl/ime/oh/V;->p:Landroid/graphics/Paint;
+
+    sget-object v3, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    iget-object v3, v3, Lkl/ime/oh/V;->sf:Landroid/graphics/Typeface;
+
+    invoke-interface {p5}, Ljava/lang/CharSequence;->length()I
+
+    move-result v1
+
+    if-lez v1, :cond_gok_sf
+
+    const/4 v1, 0x0
+
+    invoke-interface {p5, v1}, Ljava/lang/CharSequence;->charAt(I)C
+
+    move-result v1
+
+    const v5, 0x2713
+
+    if-ne v1, v5, :cond_gok_sf
+
+    sget-object v3, Landroid/graphics/Typeface;->DEFAULT:Landroid/graphics/Typeface;
+
+    :cond_gok_sf
+    invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
+
+    goto :cond_1
+
+    :cond_gok_norm
     .line 764
     sget-object v2, Lkl/ime/oh/M;->l:Lkl/ime/oh/L;
 
