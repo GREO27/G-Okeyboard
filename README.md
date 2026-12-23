@@ -1,34 +1,30 @@
 # G'Okeyboard
 
-G'Okeyboard adalah aplikasi keyboard Android yang dikembangkan dari
-Multiling O Keyboard. Proyek ini mempertahankan fleksibilitas dan
-kemampuan kustomisasi Multiling O Keyboard, sambil memperbarui
-keamanan, privasi, stabilitas, dan kompatibilitasnya dengan Android
-modern.
+Keyboard Android hasil pengembangan Multiling O Keyboard. Layout dan
+pengaturannya masih bisa diubah sebebas versi aslinya, tapi bagian
+keamanan, privasi, dan kompatibilitas Android-nya sudah diperbarui.
 
 Package: `go.okeyboard.prerelease`
 
-## Fitur Utama
+## Fitur
 
-- Layout keyboard yang dapat dikustomisasi secara luas, termasuk
-  tema, ukuran, dan perilaku tombol.
-- Prediksi kata dan kamus pengguna, dengan dukungan plugin kamus
-  bahasa `klye.*`.
+- Layout, tema, ukuran, dan perilaku tombol bisa dikustomisasi.
+- Prediksi kata dan kamus pengguna, termasuk plugin kamus bahasa
+  `klye.*`.
 - Plugin handwriting resmi Honso untuk masukan tulisan tangan.
-- Riwayat clipboard dengan perlindungan privasi: clip sensitif
-  tidak disimpan, dan opsi batas tak terbatas dapat diaktifkan
-  sesuai kebutuhan.
-- Mode password yang menghormati pengaturan pengguna, tanpa
-  mempelajari kata dari field password.
-- Subtype bahasa Indonesia yang terdaftar ke sistem.
-- Target SDK 35 dengan dukungan edge-to-edge.
-- Tanpa permission internet; aplikasi tidak melakukan koneksi
-  jaringan.
+- Riwayat clipboard tidak menyimpan clip sensitif. Batas jumlah
+  riwayat bisa dilonggarkan dari pengaturan kalau memang perlu.
+- Di field password, saran kata mengikuti pengaturan aplikasi.
+  Kata dari field password tidak pernah dipelajari.
+- Subtype bahasa Indonesia terdaftar ke sistem.
+- Target SDK 35, tampil edge-to-edge.
+- Tidak ada permission internet. Aplikasi ini tidak terhubung ke
+  jaringan sama sekali.
 
-## Struktur Repositori
+## Isi repo
 
-Repositori ini berisi hasil bongkaran APK dalam bentuk yang dapat
-langsung diedit dan dibangun ulang:
+Repo ini berisi hasil bongkaran APK yang bisa langsung diedit dan
+dibangun ulang:
 
 | Folder / File | Isi |
 |---|---|
@@ -40,15 +36,15 @@ langsung diedit dan dibangun ulang:
 | `apktool.yml` | Konfigurasi build apktool |
 | `scripts/` | Script build lokal |
 | `patches/` | Arsip patch reproduksi dari APK asli |
+| `backup/` | Arsip `.7z` APK unsigned tiap versi, untuk rollback |
 
-Revisi berikutnya dikerjakan dengan mengedit file smali dan
-resource secara langsung, sehingga setiap perubahan terlihat jelas
-sebagai diff per file.
+Revisi dikerjakan dengan mengedit smali dan resource langsung, jadi
+setiap perubahan kelihatan sebagai diff per file.
 
-## Cara Build
+## Build
 
-Prasyarat: Java, [apktool](https://apktool.org/), serta `zipalign`
-dan `apksigner` dari Android SDK Build Tools.
+Perlu Java, [apktool](https://apktool.org/), plus `zipalign` dan
+`apksigner` dari Android SDK Build Tools.
 
 ```bash
 # Build APK unsigned
@@ -58,22 +54,22 @@ scripts/build.sh
 scripts/build.sh /path/ke/release.keystore GREO27
 ```
 
-Hasil build berada di folder `dist/`. Password keystore diminta
-secara interaktif oleh `apksigner` dan tidak disimpan di mana pun.
+Hasilnya masuk folder `dist/`. Password keystore ditanyakan
+`apksigner` saat build dan tidak disimpan di mana pun.
 
-## Skema Versi
+## Versi
 
-Versi saat ini adalah **0.0.4-pr** (`versionCode` 203). Setiap
-revisi menaikkan versi aplikasi dan `versionCode` sebesar satu,
-misalnya revisi berikutnya adalah 0.0.5-pr (`versionCode` 204).
+Versi sekarang **0.0.4-pr** (`versionCode` 203). Tiap revisi, versi
+dan `versionCode` naik satu. Revisi berikutnya 0.0.5-pr
+(`versionCode` 204).
 
-## Rencana ke Depan
+## Rencana
 
 - Lokalisasi Indonesia penuh.
 - Enkripsi riwayat clipboard.
 - Target SDK 36 dan predictive back.
 - Adaptive icon.
 - Aksesibilitas TalkBack.
-- Performa: profiling memori/render dan audit baterai sensor.
+- Profiling memori/render dan audit baterai sensor.
 - Validasi data kamus plugin dan allowlist impor pengaturan.
 - Pipeline build Gradle resmi.
