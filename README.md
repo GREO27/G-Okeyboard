@@ -1,6 +1,6 @@
 # G'Okeyboard
 
-Keyboard Android hasil pengembangan Multiling O Keyboard. Layout dan
+Keyboard Android hasil pengembangan [Multiling O Keyboard](https://play.google.com/store/apps/details?id=kl.ime.oh). Layout dan
 pengaturannya masih bisa diubah sebebas versi aslinya, tapi bagian
 keamanan, privasi, dan kompatibilitas Android-nya sudah diperbarui.
 
@@ -35,7 +35,6 @@ dibangun ulang:
 | `AndroidManifest.xml` | Manifest aplikasi |
 | `apktool.yml` | Konfigurasi build apktool |
 | `scripts/` | Script build lokal |
-| `patches/` | Arsip patch reproduksi dari APK asli |
 | `backup/` | Arsip `.7z` APK unsigned tiap versi, untuk rollback |
 
 Revisi dikerjakan dengan mengedit smali dan resource langsung, jadi
@@ -73,3 +72,9 @@ dan `versionCode` naik satu. Revisi berikutnya 0.0.5-pr
 - Profiling memori/render dan audit baterai sensor.
 - Validasi data kamus plugin dan allowlist impor pengaturan.
 - Pipeline build Gradle resmi.
+
+## Kredit
+
+Terima kasih dan hormat sebesar-besarnya untuk **Honso**, pembuat
+Multiling O Keyboard. Tanpa karya beliau, proyek ini tidak akan ada.
+Semua kredit atas keyboard aslinya milik Honso.
