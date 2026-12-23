@@ -2445,7 +2445,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.0.5-pr"
+    const-string p0, "Version 0.1.0-pr"
 
     return-object p0
 .end method
@@ -11918,6 +11918,69 @@
     return-object v0
 .end method
 
+
+.method public static expandedSuggestionLabel(Ljava/lang/String;)Ljava/lang/String;
+    .locals 3
+    if-eqz p0, :gok_el_done
+    invoke-virtual {p0}, Ljava/lang/String;->length()I
+    move-result v0
+    const/4 v1, 0x1
+    if-ne v0, v1, :gok_el_done
+    const/4 v0, 0x0
+    invoke-virtual {p0, v0}, Ljava/lang/String;->charAt(I)C
+    move-result v0
+    shr-int/lit8 v1, v0, 0x8
+    const/16 v2, 0xf8
+    if-ne v1, v2, :gok_el_done
+    sget-object v1, Lkl/ime/oh/M;->l:Lkl/ime/oh/L;
+    if-eqz v1, :gok_el_done
+    invoke-virtual {v1, v0}, Lkl/ime/oh/L;->f8s(C)Ljava/lang/String;
+    move-result-object p0
+    :gok_el_done
+    return-object p0
+.end method
+
+.method public static applyExpandedSuggestionPaint(Landroid/graphics/Paint;Ljava/lang/String;)V
+    .locals 3
+    if-eqz p0, :gok_ep_done
+    sget-object v0, Landroid/graphics/Typeface;->DEFAULT:Landroid/graphics/Typeface;
+    if-eqz p1, :gok_ep_set
+    invoke-virtual {p1}, Ljava/lang/String;->length()I
+    move-result v1
+    const/4 v2, 0x1
+    if-ne v1, v2, :gok_ep_set
+    const/4 v1, 0x0
+    invoke-virtual {p1, v1}, Ljava/lang/String;->charAt(I)C
+    move-result v1
+    const v2, 0x2713
+    if-eq v1, v2, :gok_ep_set
+    const v2, 0x2714
+    if-eq v1, v2, :gok_ep_set
+    const/16 v2, 0xe000
+    if-lt v1, v2, :gok_ep_check2
+    const v2, 0xf8ff
+    if-gt v1, v2, :gok_ep_check2
+    goto :gok_ep_icon
+    :gok_ep_check2
+    const v2, 0x2398
+    if-eq v1, v2, :gok_ep_icon
+    const v2, 0x2702
+    if-eq v1, v2, :gok_ep_icon
+    const v2, 0x23f1
+    if-ne v1, v2, :gok_ep_set
+    :gok_ep_icon
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    if-eqz v0, :gok_ep_default
+    iget-object v0, v0, Lkl/ime/oh/V;->sf:Landroid/graphics/Typeface;
+    if-nez v0, :gok_ep_set
+    :gok_ep_default
+    sget-object v0, Landroid/graphics/Typeface;->DEFAULT:Landroid/graphics/Typeface;
+    :gok_ep_set
+    invoke-virtual {p0, v0}, Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
+    :gok_ep_done
+    return-void
+.end method
+
 .method public static readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
     .locals 6
 
@@ -11976,7 +12039,7 @@
 
     invoke-direct {v1, v3, v2}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
 
-    const-string v2, "\n---GREO_CLIP---\n"
+    const-string v2, "\\n(?:\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014|---GREO_CLIP---)\\n"
 
     invoke-virtual {v1, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
@@ -17847,7 +17910,7 @@
 
     if-nez v3, :gok_wc_first
 
-    const-string v5, "\n---GREO_CLIP---\n"
+    const-string v5, "\n\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\n"
 
     invoke-virtual {v1, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 

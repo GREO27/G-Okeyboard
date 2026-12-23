@@ -7058,6 +7058,9 @@
 
     .line 5119
     :goto_12
+    invoke-static {v10}, Lkl/ime/go/ModernKit;->expandedSuggestionLabel(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v10
+    invoke-static {v11, v10}, Lkl/ime/go/ModernKit;->applyExpandedSuggestionPaint(Landroid/graphics/Paint;Ljava/lang/String;)V
     invoke-virtual {v11, v6}, Landroid/graphics/Paint;->setTextSize(F)V
 
     .line 5120
@@ -7424,6 +7427,7 @@
 
     .line 5171
     :goto_1d
+    invoke-static {v11, v7}, Lkl/ime/go/ModernKit;->applyExpandedSuggestionPaint(Landroid/graphics/Paint;Ljava/lang/String;)V
     invoke-virtual {v11, v6}, Landroid/graphics/Paint;->setColor(I)V
 
     .line 5172

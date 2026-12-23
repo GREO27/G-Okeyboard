@@ -4,7 +4,7 @@ Keyboard Android hasil pengembangan [Multiling O Keyboard](https://play.google.c
 pengaturannya masih bisa diubah sebebas versi aslinya, tapi bagian
 keamanan, privasi, dan kompatibilitas Android-nya sudah diperbarui.
 
-Package: `go.okeyboard.prerelease`
+Package: `go.okeyboard`
 
 ## Fitur
 
@@ -58,8 +58,8 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 ## Versi
 
-Versi sekarang **0.0.5-pr** (`versionCode` 204). Revisi satu jenis
-memakai versi tambahan seperti 0.0.51 dengan `versionCode` tetap.
+Versi sekarang **0.1.0-pr** (`versionCode` 205). Revisi satu jenis
+memakai versi tambahan seperti 0.1.01 dengan `versionCode` tetap.
 
 ## Rencana
 
