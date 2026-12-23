@@ -7872,6 +7872,8 @@
 
     invoke-virtual {p1}, Lkl/ime/oh/V;->d()V
 
+    invoke-direct {p0}, Lkl/ime/oh/I;->ss0()V
+
     return-void
 .end method
 
@@ -8230,6 +8232,13 @@
 .method public onStartInputView(Landroid/view/inputmethod/EditorInfo;Z)V
     .locals 4
 
+    iget v1, p0, Lkl/ime/oh/I;->shk:I
+
+    if-eqz v1, :cond_shk
+
+    invoke-direct {p0}, Lkl/ime/oh/I;->ss1()V
+
+    :cond_shk
     const/4 v0, 0x0
 
     .line 959

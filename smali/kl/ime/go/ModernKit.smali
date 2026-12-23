@@ -2445,7 +2445,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.0.4-pr"
+    const-string p0, "Version 0.0.51-pr"
 
     return-object p0
 .end method
