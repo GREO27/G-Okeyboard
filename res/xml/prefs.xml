@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/app_name" android:key="Main"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceScreen android:title="中文設定" android:key="Zh">
+        <CheckBoxPreference android:persistent="true" android:title="全形符号" android:key="Zh.hw" android:summary="shift+符號使符號變半形（半角）" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="全形空格" android:key="Zh.fws" android:dependency="Zh.hw" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="顯示編碼" android:key="Zh.sy" android:summary="候選字中顯示ABC編碼以供糾正誤️打" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="過濾簡體字" android:key="Zh.gl" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="統一回車確定" android:key="Zh.ty" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="合字法" android:key="Zh.hz1" android:summary="不大→奀，分手→掰，不要→嫑，功夫→巭" android:defaultValue="true" />
+        <PreferenceScreen android:title="@string/hw">
+            <CheckBoxPreference android:persistent="true" android:title="@string/ar" android:key="HW.ar" android:summary="@string/ar_" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/pt" android:key="HW.pt" android:summary="@string/pt_" android:dependency="HW.ar" />
+        </PreferenceScreen>
+    </PreferenceScreen>
+    <PreferenceScreen android:title="日本語の設定" android:key="Ja">
+        <CheckBoxPreference android:persistent="true" android:title="Romaji→ひらがな" android:key="S.sh" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="自動選択" android:key="Ja.as" android:summary="自動選択最初の単語" android:defaultValue="false" />
+        <PreferenceScreen android:title="手書き">
+            <CheckBoxPreference android:persistent="true" android:title="@string/ar" android:key="HW.ar" android:summary="@string/ar_" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/pt" android:key="HW.pt" android:summary="@string/pt_" android:dependency="HW.ar" />
+        </PreferenceScreen>
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/ws">
+        <PreferenceScreen android:title="@string/ws">
+            <CheckBoxPreference android:persistent="true" android:title="@string/tp" android:key="I.P" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/sb" android:key="C.p" android:summary="@string/cp_" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/vop" android:key="I.vo" android:summary="@string/vop_" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/gml" android:key="I.gml" android:summary="@string/gml_" android:defaultValue="false" />
+            <EditTextPreference android:persistent="true" android:title="@string/mt1" android:key="V.mt" android:summary="@string/prc" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/nwp" android:key="I.nwp" android:defaultValue="false" />
+            <PreferenceScreen android:persistent="true" android:title="@string/trn" android:key="I.trn" android:summary="@string/nwp" android:dependency="I.nwp" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/ap" android:key="I.as" android:summary="@string/ap_" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/pw" android:key="I.pw" android:summary="@string/pw_" android:defaultValue="false" />
+            <EditTextPreference android:persistent="true" android:title="@string/pwlm" android:key="I.pwlm" android:dependency="I.pw" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/ac">
+            <CheckBoxPreference android:persistent="true" android:title="@string/ac" android:key="I.ac" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/acx" android:key="I.acx" android:summary="@string/acx_" android:dependency="I.ac" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/acx2" android:key="I.acx2" android:summary="@string/acx2_" android:dependency="I.ac" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/ttc" android:key="I.ttc" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/obc" android:key="I.obc" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/cc" android:key="I.cc" android:summary="@string/cc_" android:defaultValue="true" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/au">
+            <CheckBoxPreference android:persistent="true" android:title="@string/asw" android:key="I.asw" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="a→A" android:key="I.aA" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/fp" android:key="I.AP" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/ps" android:key="I.ps" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/isas" android:key="I.sw" android:dependency="I.gs" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/sw" android:key="I.isbs" android:dependency="I.gs" android:defaultValue="false" />
+        </PreferenceScreen>
+        <CheckBoxPreference android:persistent="true" android:title="@string/pr" android:key="I.pr" android:defaultValue="true" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/gs">
+        <PreferenceScreen android:title="@string/sc" android:summary="←↑↓→">
+            <PreferenceScreen android:title="@string/sc1">
+                <CheckBoxPreference android:persistent="true" android:title="@string/sc1" android:key="K.sc1" />
+                <EditTextPreference android:persistent="true" android:title="←" android:key="K.gs00" android:dependency="K.sc1" />
+                <EditTextPreference android:persistent="true" android:title="↑" android:key="K.gs01" android:dependency="K.sc1" />
+                <EditTextPreference android:persistent="true" android:title="→" android:key="K.gs02" android:dependency="K.sc1" />
+                <EditTextPreference android:persistent="true" android:title="↓" android:key="K.gs03" android:dependency="K.sc1" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/sc2">
+                <CheckBoxPreference android:persistent="true" android:title="@string/sc2" android:key="K.sc2" />
+                <EditTextPreference android:persistent="true" android:title="←" android:key="K.gs10" android:dependency="K.sc2" />
+                <EditTextPreference android:persistent="true" android:title="↑" android:key="K.gs11" android:dependency="K.sc2" />
+                <EditTextPreference android:persistent="true" android:title="→" android:key="K.gs12" android:dependency="K.sc2" />
+                <EditTextPreference android:persistent="true" android:title="↓" android:key="K.gs13" android:dependency="K.sc2" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/sc3" android:summary="@string/sc1">
+                <CheckBoxPreference android:persistent="true" android:title="@string/sc3" android:key="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="←" android:key="K.gs20" android:dependency="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="↑" android:key="K.gs21" android:dependency="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="→" android:key="K.gs22" android:dependency="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="↓" android:key="K.gs23" android:dependency="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="@string/pt" android:key="TE.to" android:summary="@string/pt_" android:dependency="K.sc3" />
+                <EditTextPreference android:persistent="true" android:title="@string/rt" android:key="TE.rt" android:summary="@string/pt_" android:dependency="K.sc3" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/kr" android:summary="@string/kr_">
+                <intent android:action="android.intent.action.VIEW" android:data="http://honsoapps.appspot.com/1/k.html" />
+            </PreferenceScreen>
+        </PreferenceScreen>
+        <EditTextPreference android:persistent="true" android:title="@string/gs1" android:key="K.gs2" android:summary="@string/prc" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/sa" android:key="K.sa" android:summary="@string/lpl_" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/ws" android:key="I.gs" android:summary="@string/gs" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/isas" android:key="I.sw" android:dependency="I.gs" android:defaultValue="true" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/sw" android:key="I.isbs" android:dependency="I.gs" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/swa" android:key="K.asw" android:dependency="I.gs" android:defaultValue="false" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/lp">
+        <EditTextPreference android:persistent="true" android:title="@string/pt" android:key="TE.to" android:summary="@string/pt_" />
+        <EditTextPreference android:persistent="true" android:title="@string/rt" android:key="TE.rt" android:summary="@string/pt_" />
+        <ListPreference android:persistent="true" android:entries="@array/gi" android:title="@string/gi" android:key="K.gi" android:entryValues="@array/va" />
+        <ListPreference android:persistent="true" android:entries="@array/del" android:title="@string/del" android:key="K.del" android:entryValues="@array/va" />
+        <EditTextPreference android:persistent="true" android:title="@string/sbk" android:key="I.bk" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/lp" android:key="K.lp" android:summary="@string/lps" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/lpl" android:key="K.lpl" android:summary="@string/lpl_" android:defaultValue="false" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/lo" android:key="lay">
+        <PreferenceScreen android:title="DIY" android:key="lo" android:summary="@string/lo_" />
+        <PreferenceScreen android:title="@string/pi">
+            <intent android:action="android.intent.action.VIEW" android:data="http://hanwriting.blogspot.com/search/label/DIY%20Layout" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="2ABC" android:summary="(T9)">
+            <CheckBoxPreference android:persistent="true" android:title="2abc" android:key="K.2abc" android:defaultValue="false" />
+            <EditTextPreference android:persistent="true" android:title="@string/gs1" android:key="K.gs1" android:summary="@string/prc" />
+            <CheckBoxPreference android:persistent="true" android:title="Auto select first prediction" android:key="I.t9a" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="Trim to match length" android:key="I.t9t" android:dependency="I.t9a" android:defaultValue="false" />
+        </PreferenceScreen>
+        <PreferenceScreen android:persistent="true" android:title="@string/sb" android:key="C.p">
+            <EditTextPreference android:persistent="true" android:title="@string/df" android:key="C.p" />
+            <EditTextPreference android:persistent="true" android:title="@string/tt" android:key="I.tr" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/sdi" android:key="C.sdi" android:defaultValue="false" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="Emoji" android:key="Sy1">
+            <EditTextPreference android:persistent="true" android:title="@string/lo" android:key="L.emj" />
+            <CheckBoxPreference android:persistent="true" android:title="Big" android:key="C.be" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="iPhone Emoji" android:key="EMJ.ios" android:defaultValue="false" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:00]" android:key="S.emj0" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:01]" android:key="S.emj1" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:02]" android:key="S.emj2" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:03]" android:key="S.emj3" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:04]" android:key="S.emj4" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:05]" android:key="S.emj5" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:06]" android:key="S.emj6" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:07]" android:key="S.emj7" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:08]" android:key="S.emj8" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:09]" android:key="S.emj9" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:10]" android:key="S.emj10" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:11]" android:key="S.emj11" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:12]" android:key="S.emj12" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:13]" android:key="S.emj13" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:14]" android:key="S.emj14" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:15]" android:key="S.emj15" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:16]" android:key="S.emj16" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:17]" android:key="S.emj17" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:18]" android:key="S.emj18" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:19]" android:key="S.emj19" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:20]" android:key="S.emj20" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:21]" android:key="S.emj21" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:22]" android:key="S.emj22" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:23]" android:key="S.emj23" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:24]" android:key="S.emj24" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:25]" android:key="S.emj25" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:26]" android:key="S.emj26" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:27]" android:key="S.emj27" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:28]" android:key="S.emj28" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:29]" android:key="S.emj29" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:30]" android:key="S.emj30" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:31]" android:key="S.emj31" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:32]" android:key="S.emj32" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:33]" android:key="S.emj33" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:34]" android:key="S.emj34" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:35]" android:key="S.emj35" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:36]" android:key="S.emj36" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:37]" android:key="S.emj37" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:38]" android:key="S.emj38" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:39]" android:key="S.emj39" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:40]" android:key="S.emj40" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:41]" android:key="S.emj41" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:42]" android:key="S.emj42" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:43]" android:key="S.emj43" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:44]" android:key="S.emj44" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:45]" android:key="S.emj45" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:46]" android:key="S.emj46" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:47]" android:key="S.emj47" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:48]" android:key="S.emj48" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:49]" android:key="S.emj49" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:50]" android:key="S.emj50" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:51]" android:key="S.emj51" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:52]" android:key="S.emj52" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:53]" android:key="S.emj53" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:54]" android:key="S.emj54" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:55]" android:key="S.emj55" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:56]" android:key="S.emj56" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:57]" android:key="S.emj57" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:58]" android:key="S.emj58" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:59]" android:key="S.emj59" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="Emoji" android:key="Sy2">
+            <EditTextPreference android:persistent="true" android:title="@string/cp" android:key="C.p" android:summary="@string/cp_" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:00]" android:key="S.emj0" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:01]" android:key="S.emj1" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:02]" android:key="S.emj2" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:03]" android:key="S.emj3" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:04]" android:key="S.emj4" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:05]" android:key="S.emj5" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:06]" android:key="S.emj6" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:07]" android:key="S.emj7" />
+            <EditTextPreference android:persistent="true" android:title="[EMJ:08]" android:key="S.emj8" />
+        </PreferenceScreen>
+        <EditTextPreference android:persistent="true" android:title="←↑↓→" android:key="L.ed1" />
+        <EditTextPreference android:persistent="true" android:title="123" android:key="L.123" />
+        <EditTextPreference android:persistent="true" android:title="@string/lg" android:key="L.lang" />
+        <EditTextPreference android:persistent="true" android:title="FN" android:key="L.FN" />
+        <PreferenceScreen android:title="@string/kr" android:summary="@string/kr_">
+            <intent android:action="android.intent.action.VIEW" android:data="http://honsoapps.appspot.com/1/k.html" />
+        </PreferenceScreen>
+        <CheckBoxPreference android:persistent="true" android:title="@string/skb" android:key="K.skb" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/ls" android:key="K.ls" android:defaultValue="false" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/lg">
+        <PreferenceScreen android:title="@string/lg" android:key="lg" android:summary="@string/st" />
+        <EditTextPreference android:persistent="true" android:title="@string/lo" android:key="L.lang" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/kys" android:summary="space, enter, del ...">
+        <PreferenceScreen android:title="@string/del">
+            <ListPreference android:persistent="true" android:entries="@array/del" android:title="@string/lp" android:key="K.del" android:entryValues="@array/va" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/es">
+            <CheckBoxPreference android:persistent="true" android:title="@string/es" android:key="I.es" android:summary="@string/es_" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/ac" android:key="I.crc" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:enabled="false" android:title="@string/lp" android:key="K.el" android:summary="Emoji" android:defaultValue="true" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/spc">
+            <CheckBoxPreference android:title="@string/sbl" android:key="K.sbl" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/sp2" android:key="I.sp2" />
+            <ListPreference android:persistent="true" android:entries="@array/scm" android:title="@string/sl" android:key="K.scm" android:defaultValue="0" android:entryValues="@array/va" />
+            <PreferenceScreen android:enabled="false" android:title="@string/lp" android:key="lg" android:summary="@string/lg" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/gi">
+            <ListPreference android:persistent="true" android:entries="@array/gi" android:title="@string/df" android:key="K.gkd" android:entryValues="@array/va" />
+            <ListPreference android:persistent="true" android:entries="@array/gi" android:title="@string/lp" android:key="K.gi" android:entryValues="@array/va" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/pk">
+            <ListPreference android:persistent="true" android:entries="@array/dkseq" android:title="@string/seq" android:key="AP.seq" android:entryValues="@array/dkseq" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/pk" android:key="PK.pk" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/vk" android:key="PK.vk" android:summary="@string/vk_" android:dependency="PK.pk" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/vk" android:key="I.updn" android:summary="@string/updn" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/stk" android:key="PK.stk" android:dependency="PK.pk" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/ssp" android:key="PK.tk" android:summary="@string/tk" android:dependency="PK.pk" android:defaultValue="true" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/sbs" android:key="PK.tl" android:summary="@string/tl" android:dependency="PK.pk" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="Alt+space" android:key="I.asp" />
+            <EditTextPreference android:persistent="true" android:title="Alt+enter" android:key="I.acr" />
+            <EditTextPreference android:persistent="true" android:title="Alt+backspace" android:key="I.adel" />
+            <EditTextPreference android:persistent="true" android:title="@string/sbk" android:key="I.bk" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/rk" android:key="PK.rk" android:summary="e.g. drovak, qwertz, etc." android:dependency="PK.pk" android:defaultValue="false" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/hok" android:key="I.hok" android:dependency="PK.pk" android:defaultValue="true" />
+            <EditTextPreference android:persistent="true" android:title="@string/lk" android:key="PK.lk" android:dependency="PK.pk" />
+            <CheckBoxPreference android:persistent="true" android:title="AltGR" android:key="PK.agk" android:dependency="PK.pk" />
+        </PreferenceScreen>
+        <EditTextPreference android:persistent="true" android:title="@string/kmr" android:key="MDFR" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/sp">
+        <intent android:action="kl.ime.oh.sp" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/thm">
+        <PreferenceScreen android:title="@string/pi">
+            <intent android:action="android.intent.action.VIEW" android:data="http://hanwriting.blogspot.com/search/label/theme" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/stl">
+            <intent android:action="kl.ime.oh.sp">
+                <extra android:name="stl" android:value="0" />
+            </intent>
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/co">
+            <PreferenceScreen android:title="@string/bg">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="1" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ky1">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="2" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/tx1">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="3" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ky2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="4" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/tx2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="5" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/hl">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="6" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ks1">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="7" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ts1">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="8" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ks2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="9" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ts2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="10" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/pp">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="11" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ppt">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="12" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/sb">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="13" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/sbt">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="14" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/st1">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="15" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/st2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="16" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/spc">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="17" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/spt">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="18" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/hl2">
+                <intent android:action="kl.ime.oh.sp">
+                    <extra android:name="co" android:value="19" />
+                </intent>
+            </PreferenceScreen>
+        </PreferenceScreen>
+        <PreferenceScreen android:title="@string/wp" android:key="wp" />
+        <PreferenceScreen android:title="@string/sh" android:key="sh" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/msc">
+        <CheckBoxPreference android:persistent="true" android:title="@string/dt" android:key="V.dt" android:defaultValue="true" />
+        <PreferenceScreen android:title="@string/cb">
+            <EditTextPreference android:persistent="true" android:title="@string/cb" android:key="CM.sz" android:summary="0 - 16" />
+            <CheckBoxPreference android:persistent="true" android:title="@string/pp" android:key="CM.pp" android:defaultValue="true" />
+        </PreferenceScreen>
+        <CheckBoxPreference android:persistent="true" android:title="@string/fd" android:key="V.fd" android:defaultValue="false" />
+        <CheckBoxPreference android:persistent="true" android:title="@string/pp" android:key="K.pp" android:defaultValue="false" />
+        <EditTextPreference android:persistent="true" android:title="@string/snd" android:key="K.snd" android:summary="@string/prc" />
+        <EditTextPreference android:persistent="true" android:title="@string/vb" android:key="K.vb" android:summary="@string/prc" />
+        <ListPreference android:persistent="true" android:entries="@array/shk" android:title="@string/shk" android:key="I.shk" android:entryValues="@array/va" />
+        <EditTextPreference android:persistent="true" android:title="@string/shs" android:key="I.shs" android:summary="@string/prc" />
+        <PreferenceScreen android:title="@string/dm">
+            <EditTextPreference android:persistent="true" android:title="@string/dm" android:key="S.dm" android:summary="com org edu" />
+            <EditTextPreference android:persistent="true" android:title="@string/em" android:key="S.at" android:summary="gmail hotmail" />
+        </PreferenceScreen>
+        <CheckBoxPreference android:persistent="true" android:title="@string/ncb" android:key="L.ncb" android:defaultValue="true" />
+        <PreferenceScreen android:title="@string/ie">
+            <PreferenceScreen android:title="@string/thm">
+                <intent android:action="kl.ime.oh.ie">
+                    <extra android:name="thm" android:value="true" />
+                </intent>
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/sts">
+                <intent android:action="kl.ime.oh.ie" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/ud">
+                <intent android:action="kl.ime.oh.ieud" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/at">
+                <intent android:action="kl.ime.oh.ieat" />
+            </PreferenceScreen>
+            <PreferenceScreen android:title="@string/nwp">
+                <intent android:action="kl.ime.oh.ienw" />
+            </PreferenceScreen>
+        </PreferenceScreen>
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/mbs" android:key="mbs" android:summary="@string/mbs1">
+        <intent android:action="android.intent.action.VIEW" android:data="https://hanwriting.blogspot.com/p/support-honso-multiling-o-keyboard.html" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/na" android:summary="@string/rl">
+        <intent android:action="android.intent.action.VIEW" android:data="https://hanwriting.blogspot.com/p/apps.html" />
+    </PreferenceScreen>
+    <PreferenceScreen android:title="@string/abt" android:key="abt" />
+</PreferenceScreen>
