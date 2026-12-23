@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="abt">
+        <item>@string/sg1</item>
+        <item>@string/hf</item>
+        <item>@string/sg5</item>
+        <item>@string/sh</item>
+        <item>@string/cl</item>
+        <item>@string/mbs</item>
+    </string-array>
+    <string-array name="comnu">
+        <item>@string/bg</item>
+        <item>@string/ky1</item>
+        <item>@string/tx1</item>
+        <item>@string/ky2</item>
+        <item>@string/tx2</item>
+        <item>@string/hl</item>
+        <item>@string/ks1</item>
+        <item>@string/ts1</item>
+        <item>@string/ks2</item>
+        <item>@string/ts2</item>
+        <item>@string/pp</item>
+        <item>@string/ppt</item>
+        <item>@string/sb</item>
+        <item>@string/sbt</item>
+        <item>@string/st1</item>
+        <item>@string/st2</item>
+        <item>@string/spc</item>
+        <item>@string/spt</item>
+        <item>@string/hl2</item>
+    </string-array>
+    <string-array name="del">
+        <item>←Del</item>
+        <item>←↑↓→</item>
+        <item>|←Del</item>
+        <item>←Select</item>
+    </string-array>
+    <string-array name="diy">
+        <item>@string/ed</item>
+        <item>@android:string/copy</item>
+        <item>@android:string/paste</item>
+        <item>@string/rmv</item>
+        <item>@android:string/ok</item>
+    </string-array>
+    <string-array name="dkseq">
+        <item>` + a ⇒ à</item>
+        <item>a + ` ⇒ à</item>
+    </string-array>
+    <string-array name="gi">
+        <item>---</item>
+        <item>@string/hd</item>
+        <item>@string/vi</item>
+        <item>@string/fs</item>
+        <item>←↑↓→</item>
+        <item>@string/sts</item>
+        <item>@string/lg</item>
+        <item>123</item>
+        <item>caps lock</item>
+        <item>shift</item>
+    </string-array>
+    <string-array name="ho">
+        <item>Ponies</item>
+        <item>Lots of Ponies/n(toggle)</item>
+        <item>Pitchforks</item>
+    </string-array>
+    <string-array name="scm">
+        <item>@string/lg</item>
+        <item>@string/scm</item>
+    </string-array>
+    <string-array name="shk">
+        <item>---</item>
+        <item>@string/tk</item>
+        <item>@string/vi</item>
+        <item>@string/fs</item>
+    </string-array>
+    <string-array name="sr">
+        <item>@string/sv</item>
+        <item>@string/rm</item>
+    </string-array>
+    <string-array name="thm">
+        <item>@string/pi</item>
+        <item>@string/stl</item>
+        <item>@string/co</item>
+        <item>@string/sp</item>
+        <item>@string/sh</item>
+        <item>@string/ie</item>
+        <item>@string/wp</item>
+    </string-array>
+    <string-array name="va">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+    </string-array>
+</resources>
