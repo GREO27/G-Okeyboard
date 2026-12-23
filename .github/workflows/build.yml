@@ -32,18 +32,18 @@ jobs:
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           echo "build-tools: $BT"
           "$BT/zipalign" -f -P 16 4 dist/unsigned.apk \
-            dist/G_Okeyboard_0.0.41-pr_unsigned.apk
-          "$BT/zipalign" -c -P 16 4 dist/G_Okeyboard_0.0.41-pr_unsigned.apk
+            dist/G_Okeyboard_0.0.5-pr_unsigned.apk
+          "$BT/zipalign" -c -P 16 4 dist/G_Okeyboard_0.0.5-pr_unsigned.apk
 
       - name: Verify badging
         run: |
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$BT/aapt2" dump badging dist/G_Okeyboard_0.0.41-pr_unsigned.apk | head -5
-          "$BT/aapt2" dump badging dist/G_Okeyboard_0.0.41-pr_unsigned.apk \
-            | grep -q "versionCode='203' versionName='0.0.41-pr'"
+          "$BT/aapt2" dump badging dist/G_Okeyboard_0.0.5-pr_unsigned.apk | head -5
+          "$BT/aapt2" dump badging dist/G_Okeyboard_0.0.5-pr_unsigned.apk \
+            | grep -q "versionCode='204' versionName='0.0.5-pr'"
 
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
         with:
-          name: G_Okeyboard_0.0.41-pr_unsigned
-          path: dist/G_Okeyboard_0.0.41-pr_unsigned.apk
+          name: G_Okeyboard_0.0.5-pr_unsigned
+          path: dist/G_Okeyboard_0.0.5-pr_unsigned.apk
