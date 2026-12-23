@@ -6189,7 +6189,7 @@
 
     invoke-static {v0}, Lkl/ime/go/ModernKit;->gokNormalizeClipboardPrefs(Landroid/content/Context;)V
 
-    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+    nop    # GOK: clipboard.txt kept (local file history)
 
     if-eqz v0, :cond_8
 
@@ -11771,7 +11771,8 @@
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 952
-    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+    # GOK: clipboard file restored - mirror history to local clipboard.txt
+    invoke-static {v0, v2}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
@@ -11916,13 +11917,146 @@
 .end method
 
 .method public static readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
-    .locals 1
+    .locals 6
 
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
-
+    # GOK: read local clipboard.txt (external files dir, fallback internal).
+    # Falls back to the encrypted prefs history when the file is absent/empty
+    # so Saved Copy History shows existing clips immediately.
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+
+    if-eqz p0, :gok_rc_done
+
+    :try_start_gok_rc
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokClipboardFile(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v1
+
+    if-eqz v1, :gok_rc_prefs
+
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v2
+
+    if-eqz v2, :gok_rc_prefs
+
+    invoke-virtual {v1}, Ljava/io/File;->length()J
+
+    move-result-wide v2
+
+    const-wide/16 v4, 0x0
+
+    cmp-long v2, v2, v4
+
+    if-lez v2, :gok_rc_prefs
+
+    new-instance v2, Ljava/io/FileInputStream;
+
+    invoke-direct {v2, v1}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
+
+    invoke-virtual {v1}, Ljava/io/File;->length()J
+
+    move-result-wide v3
+
+    long-to-int v3, v3
+
+    new-array v3, v3, [B
+
+    invoke-virtual {v2, v3}, Ljava/io/FileInputStream;->read([B)I
+
+    invoke-virtual {v2}, Ljava/io/FileInputStream;->close()V
+
+    new-instance v1, Ljava/lang/String;
+
+    const-string v2, "UTF-8"
+
+    invoke-direct {v1, v3, v2}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
+
+    const-string v2, "\n---GREO_CLIP---\n"
+
+    invoke-virtual {v1, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v1
+
+    array-length v2, v1
+
+    const/4 v3, 0x0
+
+    :gok_rc_loop
+    if-ge v3, v2, :gok_rc_done
+
+    aget-object v4, v1, v3
+
+    invoke-virtual {v4}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v5
+
+    if-nez v5, :gok_rc_next
+
+    invoke-interface {v0, v4}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    :gok_rc_next
+    add-int/lit8 v3, v3, 0x1
+
+    goto :gok_rc_loop
+
+    :gok_rc_prefs
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->getClipboardPrefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v1
+
+    const-string v2, "modern_clipboard_history_v1"
+
+    const-string v3, "[]"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lkl/ime/go/ModernKit;->gokDecryptClipboard(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    new-instance v2, Lorg/json/JSONArray;
+
+    invoke-direct {v2, v1}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2}, Lorg/json/JSONArray;->length()I
+
+    move-result v3
+
+    const/4 v4, 0x0
+
+    :gok_rc_ploop
+    if-ge v4, v3, :gok_rc_done
+
+    invoke-virtual {v2, v4}, Lorg/json/JSONArray;->optString(I)Ljava/lang/String;
+
+    move-result-object v5
+
+    if-eqz v5, :gok_rc_pnext
+
+    invoke-virtual {v5}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v1
+
+    if-nez v1, :gok_rc_pnext
+
+    invoke-interface {v0, v5}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    :gok_rc_pnext
+    add-int/lit8 v4, v4, 0x1
+
+    goto :gok_rc_ploop
+    :try_end_gok_rc
+    .catchall {:try_start_gok_rc .. :try_end_gok_rc} :gok_rc_catch
+
+    :gok_rc_done
+    return-object v0
+
+    :gok_rc_catch
+    move-exception v1
 
     return-object v0
 .end method
@@ -17675,10 +17809,126 @@
     return-object v0
 .end method
 
-.method private static writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
-    .locals 0
+.method public static gokClipboardFile(Landroid/content/Context;)Ljava/io/File;
+    .locals 3
 
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+    # Local file only: Android/data/<pkg>/files/clipboard.txt, fallback
+    # internal files dir. Never cloud.
+    if-eqz p0, :gok_cf_null
+
+    const/4 v0, 0x0
+
+    invoke-virtual {p0, v0}, Landroid/content/Context;->getExternalFilesDir(Ljava/lang/String;)Ljava/io/File;
+
+    move-result-object v0
+
+    if-nez v0, :gok_cf_make
+
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object v0
+
+    if-eqz v0, :gok_cf_null
+
+    :gok_cf_make
+    new-instance v1, Ljava/io/File;
+
+    const-string v2, "clipboard.txt"
+
+    invoke-direct {v1, v0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    return-object v1
+
+    :gok_cf_null
+    const/4 v0, 0x0
+
+    return-object v0
+.end method
+
+.method public static writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
+    .locals 6
+
+    if-eqz p0, :gok_wc_done
+
+    :try_start_gok_wc
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokClipboardFile(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v0
+
+    if-eqz v0, :gok_wc_done
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    if-eqz p1, :gok_wc_write
+
+    invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v2
+
+    const/4 v3, 0x1
+
+    :gok_wc_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v4
+
+    if-eqz v4, :gok_wc_write
+
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v4
+
+    check-cast v4, Ljava/lang/String;
+
+    if-eqz v4, :gok_wc_loop
+
+    invoke-virtual {v4}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v5
+
+    if-nez v5, :gok_wc_loop
+
+    if-nez v3, :gok_wc_first
+
+    const-string v5, "\n---GREO_CLIP---\n"
+
+    invoke-virtual {v1, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    :gok_wc_first
+    const/4 v3, 0x0
+
+    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    goto :gok_wc_loop
+
+    :gok_wc_write
+    new-instance v2, Ljava/io/FileOutputStream;
+
+    invoke-direct {v2, v0}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v3, "UTF-8"
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+
+    move-result-object v1
+
+    invoke-virtual {v2, v1}, Ljava/io/FileOutputStream;->write([B)V
+
+    invoke-virtual {v2}, Ljava/io/FileOutputStream;->close()V
+    :try_end_gok_wc
+    .catchall {:try_start_gok_wc .. :try_end_gok_wc} :gok_wc_catch
+
+    :gok_wc_done
+    return-void
+
+    :gok_wc_catch
+    move-exception v0
 
     return-void
 .end method
@@ -17686,7 +17936,7 @@
 .method private static writeClipboardTxtPreserving(Landroid/content/Context;Ljava/util/List;)V
     .locals 0
 
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
 
     return-void
 .end method

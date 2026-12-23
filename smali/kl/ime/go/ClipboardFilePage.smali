@@ -401,7 +401,54 @@
 .end method
 
 .method public static readRawFile(Landroid/content/Context;)Ljava/lang/String;
-    .locals 1
+    .locals 5
+
+    const-string v0, ""
+
+    if-eqz p0, :gok_rr_done
+
+    :try_start_gok_rr
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokClipboardFile(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object v1
+
+    if-eqz v1, :gok_rr_done
+
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v2
+
+    if-eqz v2, :gok_rr_done
+
+    new-instance v2, Ljava/io/FileInputStream;
+
+    invoke-direct {v2, v1}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
+
+    invoke-virtual {v1}, Ljava/io/File;->length()J
+
+    move-result-wide v3
+
+    long-to-int v3, v3
+
+    new-array v3, v3, [B
+
+    invoke-virtual {v2, v3}, Ljava/io/FileInputStream;->read([B)I
+
+    invoke-virtual {v2}, Ljava/io/FileInputStream;->close()V
+
+    new-instance v0, Ljava/lang/String;
+
+    const-string v2, "UTF-8"
+
+    invoke-direct {v0, v3, v2}, Ljava/lang/String;-><init>([BLjava/lang/String;)V
+    :try_end_gok_rr
+    .catchall {:try_start_gok_rr .. :try_end_gok_rr} :gok_rr_catch
+
+    :gok_rr_done
+    return-object v0
+
+    :gok_rr_catch
+    move-exception v1
 
     const-string v0, ""
 
@@ -859,7 +906,8 @@
 .method private static writeSections(Landroid/content/Context;Ljava/util/List;Ljava/util/List;)V
     .locals 0
 
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+    # GOK: write active clips back to local clipboard.txt
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
 
     return-void
 .end method

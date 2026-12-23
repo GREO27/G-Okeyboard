@@ -1111,7 +1111,21 @@
 
     if-ne v2, v3, :cond_gok_norm
 
-    sget-object v2, Lkl/ime/oh/V;->p:Landroid/graphics/Paint;
+    # GOK: function-icon item. Draw with a fresh Paint whose typeface is
+    # explicitly the S.ttf icon font (V.sf); the shared V.p paint carries
+    # leftover typeface/size/flags from neighbouring suggestion items,
+    # which rendered these glyphs as tofu boxes. Undo the clipRect first
+    # (item width was measured with the leftover paint and can clip the
+    # glyph), then re-save so :goto_3 restore stays balanced.
+    invoke-virtual {p1}, Landroid/graphics/Canvas;->restore()V
+
+    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
+
+    new-instance v2, Landroid/graphics/Paint;
+
+    const/4 v3, 0x1
+
+    invoke-direct {v2, v3}, Landroid/graphics/Paint;-><init>(I)V
 
     sget-object v3, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
@@ -1138,7 +1152,56 @@
     :cond_gok_sf
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
 
-    goto :cond_1
+    sget-object v3, Lkl/ime/oh/V;->p:Landroid/graphics/Paint;
+
+    invoke-virtual {v3}, Landroid/graphics/Paint;->getColor()I
+
+    move-result v3
+
+    invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setColor(I)V
+
+    sget-object v3, Landroid/graphics/Paint$Align;->CENTER:Landroid/graphics/Paint$Align;
+
+    invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
+
+    invoke-virtual {p2}, Landroid/graphics/RectF;->height()F
+
+    move-result v3
+
+    const v4, 0x3f1eb852    # 0.62f
+
+    mul-float v4, v3, v4
+
+    invoke-virtual {v2, v4}, Landroid/graphics/Paint;->setTextSize(F)V
+
+    invoke-virtual {p2}, Landroid/graphics/RectF;->centerX()F
+
+    move-result v7
+
+    invoke-virtual {p2}, Landroid/graphics/RectF;->centerY()F
+
+    move-result v8
+
+    const v4, 0x3e6147ae    # 0.22f
+
+    mul-float v4, v3, v4
+
+    add-float/2addr v8, v4
+
+    # drawText(seq, 0, len, centerX, baselineY, freshPaint)
+    move-object v9, v2
+
+    move-object v3, p1
+
+    move-object v4, p5
+
+    const/4 v5, 0x0
+
+    move/from16 v6, p6
+
+    invoke-virtual/range {v3 .. v9}, Landroid/graphics/Canvas;->drawText(Ljava/lang/CharSequence;IIFFLandroid/graphics/Paint;)V
+
+    goto :goto_3
 
     :cond_gok_norm
     .line 764
