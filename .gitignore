@@ -1,7 +1,4 @@
-__pycache__/
-*.pyc
 build/
 dist/
-tools/
-*.keystore
-*.jks
+*.apk
+*.idsig

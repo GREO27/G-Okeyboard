@@ -1231,6 +1231,101 @@ def patch_p05_no_personalized_learning(root: pathlib.Path, log: list[str]) -> No
     except ValueError as exc:
         log.append(f"[WARN] P0-5 I.smali: {exc}")
 
+def patch_password_setting_respect(root: pathlib.Path, log: list[str]) -> None:
+    """Password fields follow the in-app I.pw setting; learning never records.
+
+    Legacy option: prefs.xml CheckBoxPreference key "I.pw", title @string/pw
+    ("Password"), summary @string/pw_ ("Keep prediction on for password
+    field"), defaultValue=false; read by S into I.pwp (companion I.pwlm /
+    "Show Password" caps displayed candidate length via pw1). Text/web/
+    visible password variations already honoured pwp for the suggestion bar
+    (sc), but P0-5 forced numeric password (0x12) to pw=true/sc=false
+    regardless of the setting, and the learning gates keyed on pw, so with
+    the option ON a text password could still be learned (pw=false).
+    Fix: numeric password mirrors text password (pw1 always, pw only when
+    the option is OFF, sc restored at the common exit when ON unless
+    IME_FLAG_NO_PERSONALIZED_LEARNING), and learning gates key on pw1 so no
+    password field is ever learned, option on or off.
+    """
+    smali = find_smali(root, "kl/ime/oh/I.smali")
+    if not smali:
+        log.append("[SKIP] password-setting I.smali not found")
+        return
+    src = read_text(smali)
+    if "pwpw_apply" in src:
+        log.append("[NOOP] password-setting I.smali: already patched")
+        return
+    if "->npl:Z" not in src:
+        log.append("[WARN] password-setting I.smali: P0-5 not applied first")
+        return
+    try:
+        src = _sub_once(src, ".field npl:Z\n",
+                        ".field npl:Z\n\n.field pwn:Z\n", "pwn field")
+
+        _, body = _method_body(src, "osi(Landroid/view/inputmethod/EditorInfo;)V")
+        body = _sub_once(body,
+            "    iput-boolean v0, p0, Lkl/ime/oh/I;->npl:Z\n",
+            "    iput-boolean v0, p0, Lkl/ime/oh/I;->npl:Z\n\n"
+            "    iput-boolean v0, p0, Lkl/ime/oh/I;->pwn:Z\n", "osi pwn reset")
+        # Numeric password: pw1/pwn always; pw only when I.pw option is off.
+        body = _sub_once(body,
+            "    if-ne v2, v3, :p05_num_done\n\n"
+            "    iput-boolean v1, p0, Lkl/ime/oh/I;->pw:Z\n\n"
+            "    iput-boolean v1, p0, Lkl/ime/oh/I;->pw1:Z\n\n"
+            "    :p05_num_done\n",
+            "    if-ne v2, v3, :p05_num_done\n\n"
+            "    iput-boolean v1, p0, Lkl/ime/oh/I;->pw1:Z\n\n"
+            "    iput-boolean v1, p0, Lkl/ime/oh/I;->pwn:Z\n\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->pwp:Z\n\n"
+            "    if-nez v2, :p05_num_done\n\n"
+            "    iput-boolean v1, p0, Lkl/ime/oh/I;->pw:Z\n\n"
+            "    :p05_num_done\n", "osi numeric password setting")
+        # Common exit: numeric password + option on + no NPL flag restores
+        # the suggestion bar (numeric path cleared sc); otherwise P0-5 apply.
+        body = _sub_once(body,
+            "    :goto_1\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->npl:Z\n",
+            "    :goto_1\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->pwn:Z\n\n"
+            "    if-eqz v2, :pwpw_apply\n\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->pwp:Z\n\n"
+            "    if-eqz v2, :pwpw_apply\n\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->npl:Z\n\n"
+            "    if-nez v2, :pwpw_apply\n\n"
+            "    const/4 v2, 0x0\n\n"
+            "    iput-boolean v2, p0, Lkl/ime/oh/I;->ap:Z\n\n"
+            "    iput-boolean v2, p0, Lkl/ime/oh/I;->ps:Z\n\n"
+            "    iput-boolean v2, p0, Lkl/ime/oh/I;->ac:Z\n\n"
+            "    const/4 v2, 0x1\n\n"
+            "    iput-boolean v2, p0, Lkl/ime/oh/I;->sc:Z\n\n"
+            "    goto :p05_apply_done\n\n"
+            "    :pwpw_apply\n"
+            "    iget-boolean v2, p0, Lkl/ime/oh/I;->npl:Z\n", "osi exit setting")
+        src = _replace_method(src, "osi(Landroid/view/inputmethod/EditorInfo;)V", body)
+
+        # Learning gates: key on pw1 (any password field), not pw.
+        _, body = _method_body(src, "addWordToDictionary(Ljava/lang/CharSequence;Z)V")
+        body = _sub_once(body,
+            "    iget-boolean v0, p0, Lkl/ime/oh/I;->pw:Z\n\n"
+            "    if-eqz v0, :p05_learn_ok\n",
+            "    iget-boolean v0, p0, Lkl/ime/oh/I;->pw1:Z\n\n"
+            "    if-eqz v0, :p05_learn_ok\n", "addWordToDictionary pw1 gate")
+        src = _replace_method(src, "addWordToDictionary(Ljava/lang/CharSequence;Z)V", body)
+
+        _, body = _method_body(src, "prw(Ljava/lang/CharSequence;)V")
+        body = _sub_once(body,
+            "    iget-boolean v0, p0, Lkl/ime/oh/I;->pw:Z\n\n"
+            "    if-eqz v0, :p05_prw_ok\n",
+            "    iget-boolean v0, p0, Lkl/ime/oh/I;->pw1:Z\n\n"
+            "    if-eqz v0, :p05_prw_ok\n", "prw pw1 gate")
+        src = _replace_method(src, "prw(Ljava/lang/CharSequence;)V", body)
+
+        write_text(smali, src)
+        log.append("[OK] password-setting I.smali: I.pw option honoured for "
+                   "text+numeric password, learning gated on pw1")
+    except ValueError as exc:
+        log.append(f"[WARN] password-setting I.smali: {exc}")
+
 
 # ---------------------------------------------------------------------------
 # P1 batch pertama (see AUDIT_REPORT.md §3.2, §3.4, §5.5, §5.6, §6.3, §6.6)
@@ -2323,7 +2418,33 @@ def patch_r1_binary_dictionary(root: pathlib.Path, log: list[str]) -> None:
         return
     src = read_text(smali)
     if "# R1:" in src:
-        log.append("[NOOP] R1 BinaryDictionary.smali: already patched")
+        if "# R1-fix:" in src:
+            log.append("[NOOP] R1 BinaryDictionary.smali: already patched")
+            return
+        # Repair trees patched by the earlier R1 version: its scan-bound
+        # branch (if-ge v6, 0x58) can skip the in-loop sget-object v4,
+        # and v4 still holds [I from the getSuggestionsNative arguments,
+        # so [I + [C merges to Object at addWord([C...) and ART rejects
+        # the class (VerifyError, 2026-12-23 device log, [0xA5] v4).
+        # Load v4 = mOutputChars before the scan loop so every path to
+        # addWord carries [C.
+        pattern = re.compile(
+            r"(    :goto_3\n"
+            r"    # R1: never scan past one 88-char output slot\n"
+            r"    const/16 v1, 0x58\n\n"
+            r"    if-ge v6, v1, :cond_\w+\n\n"
+            r"    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:\[C\n)")
+        fixed, n = pattern.subn(
+            "    # R1-fix: v4=[C before scan loop (VerifyError merge fix)\n"
+            "    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:[C\n\n"
+            r"\1", src, count=1)
+        if n == 1:
+            write_text(smali, fixed)
+            log.append("[OK] R1-fix BinaryDictionary.smali: v4 loaded as [C "
+                       "before scan loop (VerifyError repair)")
+        else:
+            log.append("[WARN] R1-fix BinaryDictionary.smali: old R1 scan "
+                       "pattern not found, v4 merge not repaired")
         return
     try:
         alc = (
@@ -2496,6 +2617,13 @@ def patch_r1_binary_dictionary(root: pathlib.Path, log: list[str]) -> None:
         body = _sub_once(body,
             "    :goto_3\n"
             "    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:[C\n",
+            # R1-fix: v4 must be [C on every path to addWord([C...). The
+            # bound branch below can skip the in-loop sget, and v4 held
+            # [I (input buffer) from the getSuggestionsNative arguments,
+            # so the merge was Object -> VerifyError on ART
+            # (2026-12-23 device log, [0xA5] v4). Load before the loop.
+            "    # R1-fix: v4=[C before scan loop (VerifyError merge fix)\n"
+            "    sget-object v4, Lkl/ime/oh/BinaryDictionary;->mOutputChars:[C\n\n"
             "    :goto_3\n"
             "    # R1: never scan past one 88-char output slot\n"
             "    const/16 v1, 0x58\n\n"
@@ -3097,9 +3225,9 @@ _GOK_NEUTRAL_HELPER = '''
 
     mul-int/lit16 v3, v6, 0x20
 
-    const/16 v7, 0x64
+    const/16 v4, 0x64
 
-    div-int/2addr v3, v7
+    div-int/2addr v3, v4
 
     const-string v2, "V.H"
 
@@ -3236,6 +3364,855 @@ def patch_r8_neutral_defaults(root: pathlib.Path, log: list[str]) -> None:
         log.append("[WARN] R8 GOKSettingsUI.smali not found")
 
 
+def patch_crash_open_guards(root: pathlib.Path, log: list[str]) -> None:
+    """Crash-on-open hardening (Android 14 report, cause not proven statis).
+
+    Static audit of the combined build found no dangling internal
+    references and no unguarded new-API call on the open paths (insets
+    helper returns below SDK 35, notification permission is guarded
+    SDK 33+ inside try/catch, Honso signer check is guarded). One real
+    bug was found: gokApplyNeutralDefaults reused v7 (the versionCode)
+    as the constant 100, so `ver` was written as 100 instead of 193.
+    The remaining open-path risks are uncaught exceptions in first-time
+    setup: ensureFirstTimeDefaults runs on a background executor from
+    GOKSettingsUI.setupHome, where any throw kills the process, and
+    setupHome/onImeInitialized run unguarded in M.onCreate/I.onCreate.
+    Those call sites now catch, log via the existing logError/Log.e, and
+    let the keyboard/settings stay alive. Errors are logged, not hidden.
+    """
+    mk = find_smali(root, "kl/ime/go/ModernKit.smali")
+    if mk:
+        src = read_text(mk)
+        orig = src
+        # Fix ver=100 register overwrite in already-written helper.
+        if "gokApplyNeutralDefaults" in src:
+            _, body = _method_body(src, "gokApplyNeutralDefaults(Landroid/content/Context;)V")
+            if "const/16 v7, 0x64" in body:
+                body = body.replace("const/16 v7, 0x64", "const/16 v4, 0x64", 1)
+                body = body.replace("div-int/2addr v3, v7", "div-int/2addr v3, v4", 1)
+                src = _replace_method(src, "gokApplyNeutralDefaults(Landroid/content/Context;)V", body)
+        # Guard first-time reset (runs on background executor + IME thread).
+        if "crash-guard ensureFirstTimeDefaults" not in src:
+            try:
+                _, body = _method_body(src, "ensureFirstTimeDefaults(Landroid/content/Context;)V")
+                anchor = "    invoke-static {p0}, Lkl/ime/go/ModernKit;->resetAllToDefaults(Landroid/content/Context;)V\n"
+                body = _sub_once(body, anchor,
+                    "    # crash-guard ensureFirstTimeDefaults: a throw here kills the process\n"
+                    "    :try_start_cg_ensure\n"
+                    + anchor +
+                    "    :try_end_cg_ensure\n"
+                    "    .catchall {:try_start_cg_ensure .. :try_end_cg_ensure} :cg_ensure_catch\n"
+                    "    goto :cg_ensure_done\n"
+                    "    :cg_ensure_catch\n"
+                    "    move-exception v1\n"
+                    "    const-string v2, \"CONFIG\"\n"
+                    "    const-string v0, \"ensureFirstTimeDefaults error\"\n"
+                    "    invoke-static {v2, v0, v1}, Lkl/ime/go/ModernKit;->logError(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V\n"
+                    "    :cg_ensure_done\n",
+                    "ensureFirstTimeDefaults guard")
+                src = _replace_method(src, "ensureFirstTimeDefaults(Landroid/content/Context;)V", body)
+            except ValueError as exc:
+                log.append(f"[WARN] crash-guard ModernKit ensureFirstTimeDefaults: {exc}")
+        # Guard settings home setup.
+        if "crash-guard setupHome" not in src:
+            try:
+                _, body = _method_body(src, "setupModernHome(Landroid/app/Activity;)V")
+                anchor = "    invoke-static {p0}, Lkl/ime/go/GOKSettingsUI;->setupHome(Landroid/app/Activity;)V\n"
+                body = _sub_once(body, anchor,
+                    "    # crash-guard setupHome: log instead of force-close on open\n"
+                    "    :try_start_cg_home\n"
+                    + anchor +
+                    "    :try_end_cg_home\n"
+                    "    .catchall {:try_start_cg_home .. :try_end_cg_home} :cg_home_catch\n"
+                    "    goto :cg_home_done\n"
+                    "    :cg_home_catch\n"
+                    "    move-exception v0\n"
+                    "    const-string p0, \"UI\"\n"
+                    "    const-string v0, \"setupHome error\"\n"
+                    "    invoke-static {p0, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I\n"
+                    "    :cg_home_done\n",
+                    "setupModernHome guard")
+                src = _replace_method(src, "setupModernHome(Landroid/app/Activity;)V", body)
+            except ValueError as exc:
+                log.append(f"[WARN] crash-guard ModernKit setupModernHome: {exc}")
+        if src != orig:
+            write_text(mk, src)
+            log.append("[OK] crash-guard ModernKit.smali: ver register fixed, first-time/home setup guarded")
+        else:
+            log.append("[NOOP] crash-guard ModernKit.smali: already guarded")
+
+    ime = find_smali(root, "kl/ime/oh/I.smali")
+    if ime:
+        src = read_text(ime)
+        if "crash-guard onImeInitialized" in src:
+            log.append("[NOOP] crash-guard I.smali: already guarded")
+        else:
+            try:
+                _, body = _method_body(src, "onCreate()V")
+                for call, tag in (
+                    ("    invoke-static {p0}, Lkl/ime/go/ModernKit;->ensureFirstTimeDefaults(Landroid/content/Context;)V\n", "ensure"),
+                    ("    invoke-static {p0}, Lkl/ime/go/ModernKit;->onImeInitialized(Landroid/content/Context;)V\n", "init"),
+                ):
+                    body = _sub_once(body, call,
+                        f"    # crash-guard onImeInitialized/{tag}: IME must survive setup errors\n"
+                        f"    :try_start_cg_{tag}\n"
+                        + call +
+                        f"    :try_end_cg_{tag}\n"
+                        f"    .catchall {{:try_start_cg_{tag} .. :try_end_cg_{tag}}} :cg_{tag}_catch\n"
+                        f"    goto :cg_{tag}_done\n"
+                        f"    :cg_{tag}_catch\n"
+                        "    move-exception v6\n"
+                        f"    :cg_{tag}_done\n",
+                        f"I.onCreate {tag} guard")
+                src = _replace_method(src, "onCreate()V", body)
+                write_text(ime, src)
+                log.append("[OK] crash-guard I.smali: ensureFirstTimeDefaults/onImeInitialized guarded in onCreate")
+            except ValueError as exc:
+                log.append(f"[WARN] crash-guard I.smali: {exc}")
+
+    bd = find_smali(root, "kl/ime/oh/BinaryDictionary.smali")
+    if bd:
+        src = read_text(bd)
+        if "r1_freq_ok" in src:
+            log.append("[NOOP] crash-guard BinaryDictionary.smali: getFreq empty guard present")
+        else:
+            try:
+                _, body = _method_body(src, "getFreq(Ljava/lang/CharSequence;)I")
+                anchor = ("    invoke-virtual {p1}, Ljava/lang/String;->toCharArray()[C\n\n"
+                          "    move-result-object p1\n")
+                body = _sub_once(body, anchor, anchor +
+                    "\n    # crash-guard: empty word must not reach charArray[0]\n"
+                    "    array-length v2, p1\n\n"
+                    "    if-nez v2, :r1_freq_ok\n\n"
+                    "    return v1\n\n"
+                    "    :r1_freq_ok\n",
+                    "getFreq empty guard")
+                src = _replace_method(src, "getFreq(Ljava/lang/CharSequence;)I", body)
+                write_text(bd, src)
+                log.append("[OK] crash-guard BinaryDictionary.smali: getFreq empty-word guard added")
+            except ValueError as exc:
+                log.append(f"[WARN] crash-guard BinaryDictionary.smali: {exc}")
+
+
+def _ime_guard_wrap(call: str, tag: str, exc_reg: str = "v6",
+                    null_reg: str | None = None) -> str:
+    """Wrap one smali call in catchall + logError (log itself guarded).
+
+    null_reg: for constructor calls whose new-instance sits OUTSIDE the
+    try (v1 in I.onCreate for S/LC/L/K). If <init> throws, v1 still holds
+    an *uninitialized* reference; merging that with the initialized type
+    at the sput-object after the guard is a VerifyError (Conflict) on
+    ART -- exactly the 2026-12-23 device log: [0x52] v1 Conflict,
+    expected kl.ime.oh.S. Nulling v1 first in the catch (before the log
+    try, so a throwing log cannot skip it) makes the merge S+null=S.
+    """
+    nulling = f"    const/4 {null_reg}, 0x0\n" if null_reg else ""
+    return (
+        f"    # ime-crash-guard {tag}: IME default must survive init errors\n"
+        f"    :try_start_ime_{tag}\n"
+        + call
+        + f"    :try_end_ime_{tag}\n"
+        f"    .catchall {{:try_start_ime_{tag} .. :try_end_ime_{tag}}} :ime_{tag}_catch\n"
+        f"    goto :ime_{tag}_done\n"
+        f"    :ime_{tag}_catch\n"
+        f"    move-exception {exc_reg}\n"
+        + nulling +
+        f"    :try_start_ime_{tag}_log\n"
+        # v4 must stay int 0 for later ver/noti code; log via v5/v6 only,
+        # both are reassigned before any later use in onCreate.
+        f"    invoke-static {{{exc_reg}}}, Landroid/util/Log;->getStackTraceString(Ljava/lang/Throwable;)Ljava/lang/String;\n"
+        f"    move-result-object v6\n"
+        f"    const-string v5, \"ime-crash-guard {tag} error\"\n"
+        f"    invoke-static {{v5, v6}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I\n"
+        f"    :try_end_ime_{tag}_log\n"
+        f"    .catchall {{:try_start_ime_{tag}_log .. :try_end_ime_{tag}_log}} :ime_{tag}_done\n"
+        f"    :ime_{tag}_done\n"
+    )
+
+
+def patch_ime_default_crash_guards(root: pathlib.Path, log: list[str]) -> None:
+    """Crash after selecting G'Okeyboard as default IME (Android 14).
+
+    Static audit: manifest service/subtype resources are valid and
+    onStartInput/onStartInputView already catchall, but I.onCreate ran
+    gdm/S/LC/L/K/M.init/L.ul/ld/registerReceiver unguarded, and
+    onCreateInputView/onCreateCandidatesView/
+    onCreateInlineSuggestionsRequest had no guard or fallback at all --
+    any throw there (view construction, dictionary load, geometry parse)
+    force-closes the IME the moment it becomes default, leaving the user
+    unable to type. SA (the ime_method settingsActivity) was also
+    non-exported, so system Settings cannot launch it. Fix: SA exported,
+    every unguarded I.onCreate init call catchall+logged, input view
+    falls back to a plain TextView instead of crashing, candidates/inline
+    return null on error. Errors are logged via logError, not hidden.
+    """
+    manifest = root / "AndroidManifest.xml"
+    if manifest.is_file():
+        src = read_text(manifest)
+        m = re.search(r'<activity\b[^>]*android:name="kl\.ime\.oh\.SA"[^>]*>', src)
+        if m and 'android:exported="false"' in m.group(0):
+            block = m.group(0).replace('android:exported="false"', 'android:exported="true"', 1)
+            src = src[: m.start()] + block + src[m.end() :]
+            write_text(manifest, src)
+            log.append("[OK] ime-crash-guard AndroidManifest.xml: SA settingsActivity exported")
+        elif m:
+            log.append("[NOOP] ime-crash-guard AndroidManifest.xml: SA already exported")
+        else:
+            log.append("[WARN] ime-crash-guard AndroidManifest.xml: SA activity not found")
+
+    ime = find_smali(root, "kl/ime/oh/I.smali")
+    if not ime:
+        log.append("[SKIP] ime-crash-guard I.smali not found")
+        return
+    src = read_text(ime)
+    orig = src
+    try:
+        if "ime-crash-guard gdm" not in src:
+            _, body = _method_body(src, "onCreate()V")
+            calls = (
+                ("    invoke-direct {p0}, Lkl/ime/oh/I;->gdm()V\n", "gdm"),
+                ("    invoke-direct {v1, p0}, Lkl/ime/oh/S;-><init>(Landroid/content/Context;)V\n", "sctor"),
+                ("    invoke-direct {v1}, Lkl/ime/oh/LC;-><init>()V\n", "lcctor"),
+                ("    invoke-direct {v1}, Lkl/ime/oh/L;-><init>()V\n", "lctor"),
+                ("    invoke-direct {v1}, Lkl/ime/oh/K;-><init>()V\n", "kctor"),
+                ("    invoke-static {}, Lkl/ime/oh/M;->init()Landroid/view/View;\n", "minit"),
+                ("    invoke-virtual {v1}, Lkl/ime/oh/L;->ul()V\n", "lul"),
+                ("    invoke-virtual {p0}, Lkl/ime/oh/I;->ld()V\n", "ld"),
+                ("    invoke-virtual {p0, v2, v1, v6}, Lkl/ime/oh/I;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;\n", "regrecv"),
+                ("    invoke-virtual {p0, v2, v1}, Lkl/ime/oh/I;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;\n", "regrecv2"),
+            )
+            for call, tag in calls:
+                # regrecv uses v6 as flag arg; exception must go elsewhere.
+                exc = "v3" if tag.startswith("regrecv") else "v6"
+                # Constructor guards: new-instance v1 is outside the try,
+                # so the catch must null v1 or ART rejects the class
+                # (uninitialized merge at the following sput-object).
+                null_reg = "v1" if tag.endswith("ctor") else None
+                body = _sub_once(body, call,
+                                 _ime_guard_wrap(call, tag, exc, null_reg),
+                                 f"I.onCreate {tag} guard")
+            src = _replace_method(src, "onCreate()V", body)
+        else:
+            # Repair trees guarded by the pre-VerifyError version: insert
+            # the missing v1 nulling into each constructor catch handler.
+            for tag in ("sctor", "lcctor", "lctor", "kctor"):
+                old = (f"    :ime_{tag}_catch\n"
+                       "    move-exception v6\n"
+                       f"    :try_start_ime_{tag}_log\n")
+                if old in src:
+                    src = src.replace(
+                        old,
+                        f"    :ime_{tag}_catch\n"
+                        "    move-exception v6\n"
+                        "    const/4 v1, 0x0\n"
+                        f"    :try_start_ime_{tag}_log\n", 1)
+
+        if "ime-crash-guard inputview" not in src:
+            new_body = """.method public onCreateInputView()Landroid/view/View;
+    .locals 4
+
+    # ime-crash-guard inputview: never force-close as default IME;
+    # fall back to a plain view so the user can still switch keyboards.
+    :try_start_ime_inputview
+    invoke-static {}, Lkl/ime/oh/M;->init()Landroid/view/View;
+
+    move-result-object v0
+
+    invoke-static {p0, v0}, Lkl/ime/go/ModernKit;->wrapInputView(Landroid/content/Context;Landroid/view/View;)Landroid/view/View;
+
+    move-result-object v0
+
+    if-eqz v0, :ime_inputview_fallback
+
+    return-object v0
+    :try_end_ime_inputview
+    .catchall {:try_start_ime_inputview .. :try_end_ime_inputview} :ime_inputview_catch
+
+    :ime_inputview_catch
+    move-exception v1
+
+    :try_start_ime_inputview_log
+    const-string v2, "IME"
+
+    const-string v3, "ime-crash-guard inputview error"
+
+    invoke-static {v2, v3, v1}, Lkl/ime/go/ModernKit;->logError(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+    :try_end_ime_inputview_log
+    .catchall {:try_start_ime_inputview_log .. :try_end_ime_inputview_log} :ime_inputview_fallback
+
+    :ime_inputview_fallback
+    :try_start_ime_inputview_fb
+    new-instance v0, Landroid/widget/TextView;
+
+    invoke-direct {v0, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    const-string v1, "G'Okeyboard error. Ganti keyboard di Pengaturan."
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    return-object v0
+    :try_end_ime_inputview_fb
+    .catchall {:try_start_ime_inputview_fb .. :try_end_ime_inputview_fb} :ime_inputview_null
+
+    :ime_inputview_null
+    move-exception v1
+
+    const/4 v0, 0x0
+
+    return-object v0
+.end method"""
+            src = _replace_method(src, "onCreateInputView()Landroid/view/View;", new_body)
+
+        if "ime-crash-guard candidates" not in src:
+            new_body = """.method public onCreateCandidatesView()Landroid/view/View;
+    .locals 4
+
+    # ime-crash-guard candidates: null instead of force-close
+    :try_start_ime_candidates
+    invoke-static {}, Lkl/ime/oh/M;->dv()Landroid/view/View;
+
+    move-result-object v0
+
+    return-object v0
+    :try_end_ime_candidates
+    .catchall {:try_start_ime_candidates .. :try_end_ime_candidates} :ime_candidates_catch
+
+    :ime_candidates_catch
+    move-exception v1
+
+    :try_start_ime_candidates_log
+    const-string v2, "IME"
+
+    const-string v3, "ime-crash-guard candidates error"
+
+    invoke-static {v2, v3, v1}, Lkl/ime/go/ModernKit;->logError(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+    :try_end_ime_candidates_log
+    .catchall {:try_start_ime_candidates_log .. :try_end_ime_candidates_log} :ime_candidates_null
+
+    :ime_candidates_null
+    const/4 v0, 0x0
+
+    return-object v0
+.end method"""
+            src = _replace_method(src, "onCreateCandidatesView()Landroid/view/View;", new_body)
+
+        if "ime-crash-guard inline" not in src:
+            new_body = """.method public onCreateInlineSuggestionsRequest(Landroid/os/Bundle;)Landroid/view/inputmethod/InlineSuggestionsRequest;
+    .locals 4
+
+    # ime-crash-guard inline: null instead of force-close
+    :try_start_ime_inline
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->createInlineSuggestionsRequest(Landroid/content/Context;Landroid/os/Bundle;)Landroid/view/inputmethod/InlineSuggestionsRequest;
+
+    move-result-object v0
+
+    return-object v0
+    :try_end_ime_inline
+    .catchall {:try_start_ime_inline .. :try_end_ime_inline} :ime_inline_catch
+
+    :ime_inline_catch
+    move-exception v1
+
+    :try_start_ime_inline_log
+    const-string v2, "IME"
+
+    const-string v3, "ime-crash-guard inline error"
+
+    invoke-static {v2, v3, v1}, Lkl/ime/go/ModernKit;->logError(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+    :try_end_ime_inline_log
+    .catchall {:try_start_ime_inline_log .. :try_end_ime_inline_log} :ime_inline_null
+
+    :ime_inline_null
+    const/4 v0, 0x0
+
+    return-object v0
+.end method"""
+            src = _replace_method(
+                src,
+                "onCreateInlineSuggestionsRequest(Landroid/os/Bundle;)Landroid/view/inputmethod/InlineSuggestionsRequest;",
+                new_body)
+    except ValueError as exc:
+        log.append(f"[WARN] ime-crash-guard I.smali: {exc}")
+        return
+    if src != orig:
+        write_text(ime, src)
+        log.append("[OK] ime-crash-guard I.smali: onCreate init guarded, input-view fallback, candidates/inline null-on-error")
+    else:
+        log.append("[NOOP] ime-crash-guard I.smali: already guarded")
+
+
+def patch_missing_rowstyler(root: pathlib.Path, log: list[str]) -> None:
+    """Recreate DialogThemeHelper$RowStyler, absent from the original dex.
+
+    Whole-dex audit (2026-12-23): DialogThemeHelper.styleDialog and
+    styleRowTree instantiate Lkl/ime/go/DialogThemeHelper$RowStyler;(III)
+    and pass it as ViewGroup.OnHierarchyChangeListener, but no such class
+    exists in build 193 -- styling any dialog/list throws
+    NoClassDefFoundError (swallowed by styleDialog's catchall, so dialog
+    row styling silently half-applies). Recreate the class with the only
+    behaviour consistent with the call sites: style each added child row
+    with the same colour triple via styleRowTree.
+    """
+    helper = find_smali(root, "kl/ime/go/DialogThemeHelper.smali")
+    if not helper:
+        log.append("[SKIP] RowStyler: DialogThemeHelper.smali not found")
+        return
+    target = helper.parent / "DialogThemeHelper$RowStyler.smali"
+    if target.is_file():
+        log.append("[NOOP] RowStyler: class already present")
+        return
+    write_text(target, """.class Lkl/ime/go/DialogThemeHelper$RowStyler;
+.super Ljava/lang/Object;
+.implements Landroid/view/ViewGroup$OnHierarchyChangeListener;
+
+# gok-rowstyler: referenced by DialogThemeHelper but absent from the
+# original 193 dex; recreated so dialog/list row styling cannot throw
+# NoClassDefFoundError. Styles each added child with the colour triple.
+
+.field private final a:I
+
+.field private final b:I
+
+.field private final c:I
+
+
+.method public constructor <init>(III)V
+    .locals 0
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput p1, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->a:I
+
+    iput p2, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->b:I
+
+    iput p3, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->c:I
+
+    return-void
+.end method
+
+.method public onChildViewAdded(Landroid/view/View;Landroid/view/View;)V
+    .locals 3
+
+    iget v0, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->a:I
+
+    iget v1, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->b:I
+
+    iget v2, p0, Lkl/ime/go/DialogThemeHelper$RowStyler;->c:I
+
+    invoke-static {p2, v0, v1, v2}, Lkl/ime/go/DialogThemeHelper;->styleRowTree(Landroid/view/View;III)V
+
+    return-void
+.end method
+
+.method public onChildViewRemoved(Landroid/view/View;Landroid/view/View;)V
+    .locals 0
+
+    return-void
+.end method
+""")
+    log.append("[OK] RowStyler: missing DialogThemeHelper$RowStyler class recreated")
+
+
+def patch_k_te_field_type(root: pathlib.Path, log: list[str]) -> None:
+    """Fix K.te field references typed as the superclass TE.
+
+    Whole-dex audit (2026-12-23): K declares `te:Lkl/ime/oh/K$TE1;`
+    (K$TE1 extends TE), but GOKSettingsUI.resetKeyboardTouchState reads
+    it as `K;->te:Lkl/ime/oh/TE;`. Dex field resolution matches name
+    AND type, so those iget-object sites throw NoSuchFieldError --
+    swallowed by the surrounding catchall, silently skipping the touch
+    reset. Point the references at the declared type; the following
+    TE method/field accesses remain valid on the subclass.
+    """
+    smali = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if not smali:
+        log.append("[SKIP] K.te field type: GOKSettingsUI.smali not found")
+        return
+    src = read_text(smali)
+    old = "Lkl/ime/oh/K;->te:Lkl/ime/oh/TE;"
+    n = src.count(old)
+    if n == 0:
+        log.append("[NOOP] K.te field type: already declared type")
+        return
+    write_text(smali, src.replace(old, "Lkl/ime/oh/K;->te:Lkl/ime/oh/K$TE1;"))
+    log.append(f"[OK] K.te field type: {n} reference(s) corrected to K$TE1")
+
+
+def patch_item3_weak_home_cache(root: pathlib.Path, log: list[str]) -> None:
+    """Item 3: static home cache holds WeakReferences, not Activity/View.
+
+    sCachedHomeAct/sCachedHomeRoot were strong static references (leak of a
+    destroyed settings Activity + its whole view tree). Field types become
+    WeakReference; the two renderMainHome cache checks dereference with
+    null guards, the store wraps, and null invalidations are unchanged.
+    """
+    smali = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if not smali:
+        log.append("[SKIP] item3 GOKSettingsUI.smali not found")
+        return
+    src = read_text(smali)
+    if "sCachedHomeAct:Ljava/lang/ref/WeakReference;" in src:
+        log.append("[NOOP] item3 GOKSettingsUI: weak home cache already patched")
+        return
+    try:
+        src = _sub_once(src,
+            ".field private static sCachedHomeAct:Landroid/app/Activity;\n",
+            ".field private static sCachedHomeAct:Ljava/lang/ref/WeakReference;\n",
+            "sCachedHomeAct field")
+        src = _sub_once(src,
+            ".field private static sCachedHomeRoot:Landroid/view/View;\n",
+            ".field private static sCachedHomeRoot:Ljava/lang/ref/WeakReference;\n",
+            "sCachedHomeRoot field")
+        # Null stores (clinit + invalidations) only need the new descriptor.
+        src = src.replace(
+            "sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Landroid/app/Activity;",
+            "sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Ljava/lang/ref/WeakReference;")
+        src = src.replace(
+            "sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;",
+            "sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;")
+        src = src.replace(
+            "sput-object p2, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Landroid/app/Activity;",
+            "sput-object p2, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Ljava/lang/ref/WeakReference;")
+        src = src.replace(
+            "sput-object p2, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;",
+            "sput-object p2, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;")
+        src = src.replace(
+            "sput-object v1, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;",
+            "sput-object v1, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;")
+
+        _, body = _method_body(src, "renderMainHome(Landroid/app/Activity;)V")
+        for miss, hit_line in ((":cond_1", 1122), (":cond_3", 1140)):
+            body = _sub_once(body,
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Landroid/app/Activity;\n\n"
+                f"    if-ne v0, v8, {miss}\n\n"
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;\n\n"
+                f"    if-eqz v0, {miss}\n",
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Ljava/lang/ref/WeakReference;\n\n"
+                f"    if-eqz v0, {miss}\n\n"
+                "    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;\n\n"
+                "    move-result-object v0\n\n"
+                f"    if-ne v0, v8, {miss}\n\n"
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;\n\n"
+                f"    if-eqz v0, {miss}\n\n"
+                "    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;\n\n"
+                "    move-result-object v0\n\n"
+                f"    if-eqz v0, {miss}\n",
+                f"renderMainHome cache check {miss}")
+            # Cache-hit root use: dereference + cast + null guard to rebuild.
+            body = _sub_once(body,
+                f"    .line {hit_line}\n"
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;\n",
+                f"    .line {hit_line}\n"
+                "    sget-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;\n\n"
+                f"    if-eqz v0, {miss}\n\n"
+                "    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;\n\n"
+                "    move-result-object v0\n\n"
+                "    check-cast v0, Landroid/view/View;\n\n"
+                f"    if-eqz v0, {miss}\n",
+                f"renderMainHome cache hit {miss}")
+        body = _sub_once(body,
+            "    sput-object v8, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Landroid/app/Activity;\n",
+            "    new-instance v0, Ljava/lang/ref/WeakReference;\n\n"
+            "    invoke-direct {v0, v8}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V\n\n"
+            "    sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeAct:Ljava/lang/ref/WeakReference;\n",
+            "renderMainHome store act")
+        body = _sub_once(body,
+            "    sput-object v13, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Landroid/view/View;\n",
+            "    new-instance v0, Ljava/lang/ref/WeakReference;\n\n"
+            "    invoke-direct {v0, v13}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V\n\n"
+            "    sput-object v0, Lkl/ime/go/GOKSettingsUI;->sCachedHomeRoot:Ljava/lang/ref/WeakReference;\n",
+            "renderMainHome store root")
+        src = _replace_method(src, "renderMainHome(Landroid/app/Activity;)V", body)
+        if "sCachedHomeAct:Landroid/app/Activity;" in src or \
+           "sCachedHomeRoot:Landroid/view/View;" in src:
+            raise ValueError("strong cache reference remains")
+        write_text(smali, src)
+        log.append("[OK] item3 GOKSettingsUI: home cache WeakReference (no static Activity/View leak)")
+    except ValueError as exc:
+        log.append(f"[WARN] item3 GOKSettingsUI: {exc}")
+
+
+_LOG_DIR_METHOD = '''
+
+.method public static getLogDir(Landroid/content/Context;)Ljava/io/File;
+    .locals 5
+
+    if-eqz p0, :gok_log_ctx
+
+    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+
+    move-result-object p0
+
+    goto :gok_log_have
+
+    :gok_log_ctx
+    sget-object p0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    :gok_log_have
+    if-nez p0, :gok_log_go
+
+    sget-object p0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    :gok_log_go
+    const/4 v0, 0x0
+
+    if-eqz p0, :gok_log_null
+
+    :try_start_gok_log
+    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object v1
+
+    if-eqz v1, :gok_log_fallback
+
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v4
+
+    if-nez v4, :gok_log_migrate
+
+    invoke-virtual {v1}, Ljava/io/File;->mkdirs()Z
+
+    move-result v4
+
+    if-eqz v4, :gok_log_fallback
+
+    :gok_log_migrate
+    new-instance v2, Ljava/io/File;
+
+    const-string v3, "logs.txt"
+
+    invoke-direct {v2, v1, v3}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {v2}, Ljava/io/File;->exists()Z
+
+    move-result v4
+
+    if-nez v4, :gok_log_done
+
+    invoke-virtual {p0, v0}, Landroid/content/Context;->getExternalFilesDir(Ljava/lang/String;)Ljava/io/File;
+
+    move-result-object v3
+
+    if-eqz v3, :gok_log_done
+
+    new-instance v4, Ljava/io/File;
+
+    const-string v0, "logs.txt"
+
+    invoke-direct {v4, v3, v0}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {v4}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-eqz v0, :gok_log_done
+
+    invoke-virtual {v4, v2}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
+
+    :gok_log_done
+    return-object v1
+    :try_end_gok_log
+    .catchall {:try_start_gok_log .. :try_end_gok_log} :catchall_gok_log
+
+    :catchall_gok_log
+    move-exception v1
+
+    :gok_log_fallback
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->getAppStorageDir(Landroid/content/Context;)Ljava/io/File;
+
+    move-result-object p0
+
+    return-object p0
+
+    :gok_log_null
+    return-object v0
+.end method
+'''
+
+
+def patch_item12_log_internal(root: pathlib.Path, log: list[str]) -> None:
+    """Item 12: logs.txt lives in internal filesDir, not external files dir.
+
+    Only the log sites move (write/read/clear/ensure in ModernKit, view/
+    clear/export in GOKSettingsUI) via a new ModernKit.getLogDir; other
+    getAppStorageDir users (settings.txt import/export) keep their folder.
+    getLogDir migrates a legacy external logs.txt by rename when the
+    internal file does not exist yet, and falls back to the old folder
+    only if internal storage is unavailable, so view/export keep working.
+    """
+    mk = find_smali(root, "kl/ime/go/ModernKit.smali")
+    ui = find_smali(root, "kl/ime/go/GOKSettingsUI.smali")
+    if not mk or not ui:
+        log.append("[SKIP] item12 ModernKit/GOKSettingsUI not found")
+        return
+    src = read_text(mk)
+    if "getLogDir(Landroid/content/Context;)Ljava/io/File;" in src:
+        log.append("[NOOP] item12 ModernKit: getLogDir already patched")
+        return
+    try:
+        _, body = _method_body(src, "getAppStorageDir(Landroid/content/Context;)Ljava/io/File;")
+        src = _replace_method(
+            src, "getAppStorageDir(Landroid/content/Context;)Ljava/io/File;",
+            body + _LOG_DIR_METHOD)
+        for header in ("clearLogsFile(Landroid/content/Context;)V",
+                       "ensureStorageFiles(Landroid/content/Context;)V",
+                       "readLogsText(Landroid/content/Context;)Ljava/lang/String;",
+                       "writeLogLineSync(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"):
+            _, body = _method_body(src, header)
+            body = _sub_once(
+                body,
+                "Lkl/ime/go/ModernKit;->getAppStorageDir(Landroid/content/Context;)Ljava/io/File;",
+                "Lkl/ime/go/ModernKit;->getLogDir(Landroid/content/Context;)Ljava/io/File;",
+                f"{header} log dir")
+            src = _replace_method(src, header, body)
+        write_text(mk, src)
+
+        src = read_text(ui)
+        for header in ("exportLogsToDownloads(Landroid/app/Activity;)V",
+                       "lambda$renderMiscPage$69(Landroid/app/Activity;)V",
+                       "lambda$renderMiscPage$70(Landroid/app/Activity;Lkl/ime/go/GOKSettingsUI$Palette;ZLandroid/view/View;)V"):
+            _, body = _method_body(src, header)
+            body = _sub_once(
+                body,
+                "Lkl/ime/go/ModernKit;->getAppStorageDir(Landroid/content/Context;)Ljava/io/File;",
+                "Lkl/ime/go/ModernKit;->getLogDir(Landroid/content/Context;)Ljava/io/File;",
+                f"{header} log dir")
+            src = _replace_method(src, header, body)
+        write_text(ui, src)
+        log.append("[OK] item12 logs: internal filesDir via getLogDir, legacy external log migrated, view/export unchanged")
+    except ValueError as exc:
+        log.append(f"[WARN] item12 logs: {exc}")
+
+
+# Item 18: resources proven unreferenced (no R-field ref, no ID const, no
+# @type/name XML ref, no name literal for getIdentifier) in build 193.
+_DEAD_RESOURCES = [
+    ("array", "d123"), ("array", "sga"),
+    ("drawable", "bgla"),
+    ("layout", "bqthm9"), ("layout", "d123"),
+    ("string", "ad"), ("string", "ad1"), ("string", "arw"),
+    ("string", "ft"), ("string", "mo"), ("string", "ms"),
+    ("string", "mth"), ("string", "mtt"), ("string", "oe"),
+    ("string", "pi1"), ("string", "sd"), ("string", "sfs"),
+    ("string", "sm"), ("string", "ss"), ("string", "str"),
+    ("string", "t9b"), ("string", "ttc_"), ("string", "ud_"),
+    ("string", "vier"),
+]
+
+
+def patch_item18_dead_resources(root: pathlib.Path, log: list[str]) -> None:
+    """Item 18: remove proven-dead resources; label/bg polish already done.
+
+    Trailing-space labels and bg.xml were fixed by earlier patches and are
+    verified clean; here the 24 resources with no reference of any kind
+    (R field, ID constant, XML @ref, getIdentifier name literal) are
+    removed together with their public.xml pins. Other IDs stay pinned.
+    """
+    res = root / "res"
+    removed = 0
+    for typ, name in _DEAD_RESOURCES:
+        if typ in ("layout", "drawable"):
+            for f in res.glob(f"{typ}*/{name}.*"):
+                f.unlink()
+                removed += 1
+        else:
+            for f in res.glob(f"values*/*.xml"):
+                if f.name == "public.xml":
+                    continue
+                src = read_text(f)
+                new = re.sub(
+                    r'[ \t]*<(?:string|string-array|array) name="' + name +
+                    r'">.*?</(?:string|string-array|array)>\n', "", src, flags=re.S)
+                new = re.sub(
+                    r'[ \t]*<string name="' + name + r'">[^<]*</string>\n', "", new)
+                if new != src:
+                    write_text(f, new)
+                    removed += 1
+    pub = res / "values" / "public.xml"
+    if pub.is_file():
+        src = read_text(pub)
+        new = src
+        for typ, name in _DEAD_RESOURCES:
+            new = re.sub(r'[ \t]*<public type="' + typ + r'" name="' + name +
+                         r'" id="0x[0-9a-f]+" />\n', "", new)
+        if new != src:
+            write_text(pub, new)
+    if removed:
+        log.append(f"[OK] item18 resources: {removed} dead resource(s) removed "
+                   f"({len(_DEAD_RESOURCES)} names), labels/bg already polished")
+    else:
+        log.append("[NOOP] item18 resources: dead resources already removed")
+
+
+def patch_release_version(root: pathlib.Path, log: list[str]) -> None:
+    """Release versioning: versionName 0.0.1-pr, versionCode 200.
+
+    Owner rule (2026-12-23): this release is 0.0.1-pr / versionCode 200;
+    every later revision bumps versionCode by 1 (201, 202, ...). To bump,
+    edit RELEASE_VERSION_CODE / RELEASE_VERSION_NAME below.
+    apktool keeps the version in apktool.yml (manifest attrs are stripped
+    on decode); patch both places so badging reads exactly this version.
+    The `ver` update-notification logic reads the real PackageInfo
+    versionCode (gokApplyNeutralDefaults), so only its hardcoded
+    fallback constant and the DefaultSettings dump token are aligned.
+    """
+    version_code = 200
+    version_name = "0.0.1-pr"
+    changed = []
+
+    yml = root / "apktool.yml"
+    if yml.is_file():
+        text = read_text(yml)
+        new = re.sub(r"(?m)^(\s*versionCode:\s*)\S+$",
+                     rf"\g<1>{version_code}", text)
+        new = re.sub(r"(?m)^(\s*versionName:\s*).+$",
+                     rf"\g<1>{version_name}", new)
+        if new != text:
+            write_text(yml, new)
+            changed.append("apktool.yml")
+    else:
+        log.append("[WARN] release version: apktool.yml not found")
+
+    manifest = root / "AndroidManifest.xml"
+    if manifest.is_file():
+        text = read_text(manifest)
+        new = re.sub(r'android:versionCode="\d+"',
+                     f'android:versionCode="{version_code}"', text)
+        new = re.sub(r'android:versionName="[^"]*"',
+                     f'android:versionName="{version_name}"', new)
+        if new != text:
+            write_text(manifest, new)
+            changed.append("AndroidManifest.xml")
+
+    modern = find_smali(root, "kl/ime/go/ModernKit.smali")
+    if modern is not None:
+        text = read_text(modern)
+        # Fallback ver constant inside gokApplyNeutralDefaults only.
+        new = re.sub(
+            r"(\.method public static gokApplyNeutralDefaults"
+            r"\(Landroid/content/Context;\)V.*?const/16 v7, )0x[0-9a-f]+",
+            rf"\g<1>{version_code:#x}", text, count=1, flags=re.S)
+        if new != text:
+            write_text(modern, new)
+            changed.append("ModernKit ver fallback")
+
+    defaults = find_smali(root, "kl/ime/go/DefaultSettings.smali")
+    if defaults is not None:
+        text = read_text(defaults)
+        new = re.sub(r"__ver::\d+::I", f"__ver::{version_code}::I", text)
+        if new != text:
+            write_text(defaults, new)
+            changed.append("DefaultSettings ver token")
+
+    if changed:
+        log.append(f"[OK] release version: {version_name} / versionCode "
+                   f"{version_code} ({', '.join(changed)})")
+    else:
+        log.append(f"[NOOP] release version: already {version_name} / "
+                   f"versionCode {version_code}")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} <apktool_decoded_dir>", file=sys.stderr)
@@ -3261,6 +4238,7 @@ def main() -> int:
     patch_p03_settings_import(root, log)
     patch_p04_native_fallback(root, log)
     patch_p05_no_personalized_learning(root, log)
+    patch_password_setting_respect(root, log)
     patch_p11_ime_subtype(root, log)
     patch_p12_exported_launcher(root, log)
     patch_p13_lifecycle_guards(root, log)
@@ -3273,6 +4251,14 @@ def main() -> int:
     patch_r2_user_dictionary_import(root, log)
     patch_r5_target_sdk_35(root, log)
     patch_r8_neutral_defaults(root, log)
+    patch_crash_open_guards(root, log)
+    patch_ime_default_crash_guards(root, log)
+    patch_missing_rowstyler(root, log)
+    patch_k_te_field_type(root, log)
+    patch_item3_weak_home_cache(root, log)
+    patch_item12_log_internal(root, log)
+    patch_item18_dead_resources(root, log)
+    patch_release_version(root, log)
 
     print("=== G'Okeyboard Patch Report ===")
     for entry in log:
