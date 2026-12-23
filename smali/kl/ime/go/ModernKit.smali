@@ -11529,6 +11529,7 @@
     invoke-static {}, Lkl/ime/go/ModernKit;->gokClipboardKey()Ljavax/crypto/SecretKey;
     move-result-object v0
     if-nez v0, :cond_1
+    const-string p0, "[]"
     return-object p0
     :cond_1
     const-string v1, "AES/GCM/NoPadding"
