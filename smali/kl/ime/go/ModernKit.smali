@@ -90,6 +90,8 @@
 
 .field private static sLastHomeDarkMode:Ljava/lang/Boolean;
 
+.field private static sLastClipboardJson:Ljava/lang/String;
+
 .field private static final sMainHandler:Landroid/os/Handler;
 
 .field private static final sShadowPaint:Landroid/graphics/Paint;
@@ -1105,6 +1107,12 @@
 
 .method public static clearClipboardHistory()V
     .locals 3
+
+    # item15: clear invalidates the persist cache, so copying the same
+    # text again after a clear is written again
+    const/4 v0, 0x0
+
+    sput-object v0, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
 
     .line 907
     sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
@@ -2451,7 +2459,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.1.1-pr"
+    const-string p0, "Version 0.1.2"
 
     return-object p0
 .end method
@@ -11751,36 +11759,50 @@
 
     .line 948
     :cond_3
+    invoke-virtual {v1}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    # item15: skip the disk writes when the history JSON is unchanged
+    # since the last successful persist in this process. A new copy,
+    # a delete, or a trim changes the JSON and is written as before.
+    sget-object v3, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
+
+    if-eqz v3, :gok15_write
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :gok15_skip
+
+    :gok15_write
     invoke-static {v0}, Lkl/ime/go/ModernKit;->getClipboardPrefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
     move-result-object p0
 
-    .line 949
     invoke-interface {p0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object p0
 
     const-string v3, "modern_clipboard_history_v1"
 
-    .line 950
-    invoke-virtual {v1}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
-
-    move-result-object v1
-
     invoke-static {v1}, Lkl/ime/go/ModernKit;->gokEncryptClipboard(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v1
+    move-result-object v4
 
-    invoke-interface {p0, v3, v1}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {p0, v3, v4}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
     move-result-object p0
 
-    .line 951
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
-    .line 952
     # GOK: clipboard file restored - mirror history to local clipboard.txt
     invoke-static {v0, v2}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
+
+    sput-object v1, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
+
+    :gok15_skip
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 

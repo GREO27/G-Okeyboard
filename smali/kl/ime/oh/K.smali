@@ -287,7 +287,7 @@
 
 .field private tc:[C
 
-.field te:Lkl/ime/oh/K$TE1;
+.field public te:Lkl/ime/oh/K$TE1;
 
 .field private th:I
 

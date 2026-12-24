@@ -15763,6 +15763,16 @@
     return-void
 .end method
 
+.method static synthetic lambda$renderMainHome$25(Landroid/app/Activity;Landroid/view/View;)V
+    .locals 0
+
+    const-string p1, "under_dev"
+
+    invoke-static {p0, p1}, Lkl/ime/go/GOKSettingsUI;->openCustomPage(Landroid/app/Activity;Ljava/lang/String;)V
+
+    return-void
+.end method
+
 .method static synthetic lambda$renderMainHome$24(Landroid/app/Activity;Landroid/view/View;)V
     .locals 1
 
@@ -27017,23 +27027,34 @@
     invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
     .line 1186
-    const/4 v6, 0x0
+    # Languages row renamed: opens the empty Under development page
+    new-instance v6, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda152;
 
-    const/4 v7, 0x5
+    invoke-direct {v6, v8}, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda152;-><init>(Landroid/app/Activity;)V
 
-    const-string v3, ""
+    const/4 v2, 0x5
 
-    const-string v4, "lg"
+    const-string v3, "Under development"
 
-    const-string v5, "Languages"
+    const/4 v4, 0x0
+
+    const/4 v5, 0x1
+
+    move-object/from16 v0, p0
+
+    move-object v1, v12
+
+    invoke-static/range {v0 .. v6}, Lkl/ime/go/GOKSettingsUI;->makeSubItemRow(Landroid/app/Activity;Lkl/ime/go/GOKSettingsUI$Palette;ILjava/lang/String;Ljava/lang/String;ZLandroid/view/View$OnClickListener;)Landroid/widget/LinearLayout;
+
+    move-result-object v0
+
+    invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
     move-object/from16 v0, p0
 
     move-object v1, v15
 
     move-object v2, v12
-
-    invoke-static/range {v0 .. v7}, Lkl/ime/go/GOKSettingsUI;->addSaRow(Landroid/app/Activity;Landroid/widget/LinearLayout;Lkl/ime/go/GOKSettingsUI$Palette;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
 
     .line 1187
     const-string v6, "Support this app, thanks :)"

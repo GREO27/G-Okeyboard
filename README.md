@@ -58,7 +58,7 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 ## Versi
 
-Versi sekarang **0.1.1-pr** (`versionCode` 206). Revisi satu jenis
+Versi sekarang **0.1.2** (`versionCode` 207). Revisi satu jenis
 memakai versi tambahan seperti 0.1.01 dengan `versionCode` tetap.
 
 ## Rencana
