@@ -15,19 +15,61 @@
 
 
 # instance fields
+.field private a11yProvider:Landroid/view/accessibility/AccessibilityNodeProvider;
+
 .field final synthetic this$0:Lkl/ime/oh/V;
 
 
 # direct methods
 .method public constructor <init>(Lkl/ime/oh/V;Landroid/content/Context;)V
-    .locals 0
+    .locals 2
 
     iput-object p1, p0, Lkl/ime/oh/V$PV;->this$0:Lkl/ime/oh/V;
 
     .line 2163
     invoke-direct {p0, p2}, Landroid/view/View;-><init>(Landroid/content/Context;)V
 
+    :try_start_0
+    const/4 v0, 0x1
+
+    invoke-virtual {p0, v0}, Landroid/view/View;->setImportantForAccessibility(I)V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    goto :goto_0
+
+    :catchall_0
+    move-exception v1
+
+    :goto_0
     return-void
+.end method
+
+.method public getAccessibilityNodeProvider()Landroid/view/accessibility/AccessibilityNodeProvider;
+    .locals 2
+
+    :try_start_0
+    iget-object v0, p0, Lkl/ime/oh/V$PV;->a11yProvider:Landroid/view/accessibility/AccessibilityNodeProvider;
+
+    if-nez v0, :cond_done
+
+    invoke-static {p0}, Lkl/ime/go/KeyAccessibility;->create(Landroid/view/View;)Landroid/view/accessibility/AccessibilityNodeProvider;
+
+    move-result-object v0
+
+    iput-object v0, p0, Lkl/ime/oh/V$PV;->a11yProvider:Landroid/view/accessibility/AccessibilityNodeProvider;
+
+    :cond_done
+    return-object v0
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :catchall_0
+    move-exception v1
+
+    const/4 v0, 0x0
+
+    return-object v0
 .end method
 
 

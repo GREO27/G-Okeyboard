@@ -74,8 +74,6 @@
                 <EditTextPreference android:persistent="true" android:title="↑" android:key="K.gs21" android:dependency="K.sc3" />
                 <EditTextPreference android:persistent="true" android:title="→" android:key="K.gs22" android:dependency="K.sc3" />
                 <EditTextPreference android:persistent="true" android:title="↓" android:key="K.gs23" android:dependency="K.sc3" />
-                <EditTextPreference android:persistent="true" android:title="@string/pt" android:key="TE.to" android:summary="@string/pt_" android:dependency="K.sc3" />
-                <EditTextPreference android:persistent="true" android:title="@string/rt" android:key="TE.rt" android:summary="@string/pt_" android:dependency="K.sc3" />
             </PreferenceScreen>
             <PreferenceScreen android:title="@string/kr" android:summary="@string/kr_">
                 <intent android:action="android.intent.action.VIEW" android:data="http://honsoapps.appspot.com/1/k.html" />
@@ -84,8 +82,6 @@
         <EditTextPreference android:persistent="true" android:title="@string/gs1" android:key="K.gs2" android:summary="@string/prc" />
         <CheckBoxPreference android:persistent="true" android:title="@string/sa" android:key="K.sa" android:summary="@string/lpl_" android:defaultValue="true" />
         <CheckBoxPreference android:persistent="true" android:title="@string/ws" android:key="I.gs" android:summary="@string/gs" android:defaultValue="true" />
-        <CheckBoxPreference android:persistent="true" android:title="@string/isas" android:key="I.sw" android:dependency="I.gs" android:defaultValue="true" />
-        <CheckBoxPreference android:persistent="true" android:title="@string/sw" android:key="I.isbs" android:dependency="I.gs" android:defaultValue="false" />
         <CheckBoxPreference android:persistent="true" android:title="@string/swa" android:key="K.asw" android:dependency="I.gs" android:defaultValue="false" />
     </PreferenceScreen>
     <PreferenceScreen android:title="@string/lp">
@@ -108,8 +104,7 @@
             <CheckBoxPreference android:persistent="true" android:title="Auto select first prediction" android:key="I.t9a" android:defaultValue="false" />
             <CheckBoxPreference android:persistent="true" android:title="Trim to match length" android:key="I.t9t" android:dependency="I.t9a" android:defaultValue="false" />
         </PreferenceScreen>
-        <PreferenceScreen android:persistent="true" android:title="@string/sb" android:key="C.p">
-            <EditTextPreference android:persistent="true" android:title="@string/df" android:key="C.p" />
+        <PreferenceScreen android:title="@string/sb" android:key="sb_screen">
             <EditTextPreference android:persistent="true" android:title="@string/tt" android:key="I.tr" />
             <CheckBoxPreference android:persistent="true" android:title="@string/sdi" android:key="C.sdi" android:defaultValue="false" />
         </PreferenceScreen>
@@ -192,7 +187,6 @@
         </PreferenceScreen>
         <EditTextPreference android:persistent="true" android:title="←↑↓→" android:key="L.ed1" />
         <EditTextPreference android:persistent="true" android:title="123" android:key="L.123" />
-        <EditTextPreference android:persistent="true" android:title="@string/lg" android:key="L.lang" />
         <EditTextPreference android:persistent="true" android:title="FN" android:key="L.FN" />
         <PreferenceScreen android:title="@string/kr" android:summary="@string/kr_">
             <intent android:action="android.intent.action.VIEW" android:data="http://honsoapps.appspot.com/1/k.html" />
@@ -205,9 +199,6 @@
         <EditTextPreference android:persistent="true" android:title="@string/lo" android:key="L.lang" />
     </PreferenceScreen>
     <PreferenceScreen android:title="@string/kys" android:summary="space, enter, del ...">
-        <PreferenceScreen android:title="@string/del">
-            <ListPreference android:persistent="true" android:entries="@array/del" android:title="@string/lp" android:key="K.del" android:entryValues="@array/va" />
-        </PreferenceScreen>
         <PreferenceScreen android:title="@string/es">
             <CheckBoxPreference android:persistent="true" android:title="@string/es" android:key="I.es" android:summary="@string/es_" android:defaultValue="false" />
             <CheckBoxPreference android:persistent="true" android:title="@string/ac" android:key="I.crc" android:defaultValue="false" />
@@ -217,11 +208,9 @@
             <CheckBoxPreference android:title="@string/sbl" android:key="K.sbl" android:defaultValue="true" />
             <EditTextPreference android:persistent="true" android:title="@string/sp2" android:key="I.sp2" />
             <ListPreference android:persistent="true" android:entries="@array/scm" android:title="@string/sl" android:key="K.scm" android:defaultValue="0" android:entryValues="@array/va" />
-            <PreferenceScreen android:enabled="false" android:title="@string/lp" android:key="lg" android:summary="@string/lg" />
         </PreferenceScreen>
         <PreferenceScreen android:title="@string/gi">
             <ListPreference android:persistent="true" android:entries="@array/gi" android:title="@string/df" android:key="K.gkd" android:entryValues="@array/va" />
-            <ListPreference android:persistent="true" android:entries="@array/gi" android:title="@string/lp" android:key="K.gi" android:entryValues="@array/va" />
         </PreferenceScreen>
         <PreferenceScreen android:title="@string/pk">
             <ListPreference android:persistent="true" android:entries="@array/dkseq" android:title="@string/seq" android:key="AP.seq" android:entryValues="@array/dkseq" />
@@ -234,7 +223,6 @@
             <EditTextPreference android:persistent="true" android:title="Alt+space" android:key="I.asp" />
             <EditTextPreference android:persistent="true" android:title="Alt+enter" android:key="I.acr" />
             <EditTextPreference android:persistent="true" android:title="Alt+backspace" android:key="I.adel" />
-            <EditTextPreference android:persistent="true" android:title="@string/sbk" android:key="I.bk" />
             <CheckBoxPreference android:persistent="true" android:title="@string/rk" android:key="PK.rk" android:summary="e.g. drovak, qwertz, etc." android:dependency="PK.pk" android:defaultValue="false" />
             <CheckBoxPreference android:persistent="true" android:title="@string/hok" android:key="I.hok" android:dependency="PK.pk" android:defaultValue="true" />
             <EditTextPreference android:persistent="true" android:title="@string/lk" android:key="PK.lk" android:dependency="PK.pk" />
