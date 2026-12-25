@@ -2015,7 +2015,7 @@
 .end method
 
 .method public static ensureFirstTimeDefaults(Landroid/content/Context;)V
-    .locals 3
+    .locals 5
 
     .line 538
     invoke-static {p0}, Lkl/ime/go/ModernKit;->initContext(Landroid/content/Context;)V
@@ -2078,15 +2078,18 @@
     .line 545
     :cond_1
     :goto_0
-    # 0.1.4: baked defaults had landscape Bottom Margin 63 while
-    # portrait was 19, so the landscape bottom row sat far from the
-    # bottom. One-time fix: align the untouched 63 to the portrait
-    # value. The slider can still set any value afterwards.
+    # 0.1.4 R: the 0.1.4 migration aligned landscape Bottom Margin
+    # 63 to the portrait value. Bottom margin feeds the keyboard
+    # height (h = view height - margin), so that changed the bottom
+    # row size and clipped it in the test page. Restore the previous
+    # landscape values once: bm.L back to 63 when it still equals the
+    # portrait value the migration wrote, brh.L back to 36 when the
+    # dual-write slider overwrote it with the portrait value.
     invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
     move-result-object v0
 
-    const-string v1, "modern_bm_l_fix_014"
+    const-string v1, "modern_bm_l_restore_014r"
 
     const/4 v2, 0x0
 
@@ -2096,48 +2099,82 @@
 
     if-nez v1, :gok_bm_done
 
-    const-string v1, "V.bm.L"
+    const-string v1, "modern_bm_l_fix_014"
 
-    const/16 v2, 0x13
-
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
 
     move-result v1
 
-    const/16 v2, 0x3f
-
-    if-ne v1, v2, :gok_bm_mark
-
-    const-string v1, "V.bm"
-
-    const/16 v2, 0x13
-
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
-
-    move-result v1
+    if-eqz v1, :gok_bm_mark
 
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object v2
 
-    const-string v0, "V.bm.L"
+    const-string v1, "V.bm.L"
 
-    invoke-interface {v2, v0, v1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    const/16 v3, 0x3f
+
+    invoke-interface {v0, v1, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    const-string v3, "V.bm"
+
+    const/16 v4, 0x13
+
+    invoke-interface {v0, v3, v4}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    if-ne v1, v3, :gok_brh_check
+
+    const-string v1, "V.bm.L"
+
+    const/16 v3, 0x3f
+
+    invoke-interface {v2, v1, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     move-result-object v2
 
+    :gok_brh_check
+    const-string v1, "V.brh.L"
+
+    const/16 v3, 0x24
+
+    invoke-interface {v0, v1, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    const-string v3, "V.brh"
+
+    const/16 v4, 0x28
+
+    invoke-interface {v0, v3, v4}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    if-ne v1, v3, :gok_bm_apply
+
+    const/16 v3, 0x24
+
+    if-eq v1, v3, :gok_bm_apply
+
+    const-string v1, "V.brh.L"
+
+    invoke-interface {v2, v1, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v2
+
+    :gok_bm_apply
     invoke-interface {v2}, Landroid/content/SharedPreferences$Editor;->apply()V
-
-    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
-
-    move-result-object v0
 
     :gok_bm_mark
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object v0
 
-    const-string v1, "modern_bm_l_fix_014"
+    const-string v1, "modern_bm_l_restore_014r"
 
     const/4 v2, 0x1
 
@@ -12876,7 +12913,13 @@
 
     const/16 v10, 0xf
 
-    # 0.1.4: landscape Bottom Margin default equals portrait (19)
+    if-eqz v9, :cond_c
+
+    const/16 v9, 0xf
+
+    goto :goto_5
+
+    :cond_c
     const/16 v9, 0x13
 
     :goto_5

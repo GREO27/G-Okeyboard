@@ -16928,20 +16928,8 @@
 
     move-result-object p0
 
-    # 0.1.4: bottom size/margin is one value for both orientations,
-    # so the setting works the same in landscape as in portrait
-    const-string p1, "V.brh"
-
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
-    const-string p1, "V.brh.L"
-
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
+    # 0.1.4 R: write only this orientation key; dual-write
+    # overwrote the other orientation and changed bottom row size
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 2897
@@ -17044,20 +17032,8 @@
 
     move-result-object p0
 
-    # 0.1.4: bottom size/margin is one value for both orientations,
-    # so the setting works the same in landscape as in portrait
-    const-string p1, "V.bm"
-
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
-    const-string p1, "V.bm.L"
-
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
+    # 0.1.4 R: write only this orientation key; dual-write
+    # overwrote the other orientation and changed bottom row size
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 2909
@@ -27157,7 +27133,9 @@
 
     move-result v1
 
-    const/16 v2, 0x88
+    # 0.1.4 R: top padding was 136dp, squeezing the ScrollView and
+    # clipping the home content; keep the credit a slim bottom bar
+    const/16 v2, 0x8
 
     invoke-static {v8, v2}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
 
