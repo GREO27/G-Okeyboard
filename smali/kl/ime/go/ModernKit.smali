@@ -2078,6 +2078,76 @@
     .line 545
     :cond_1
     :goto_0
+    # 0.1.4: baked defaults had landscape Bottom Margin 63 while
+    # portrait was 19, so the landscape bottom row sat far from the
+    # bottom. One-time fix: align the untouched 63 to the portrait
+    # value. The slider can still set any value afterwards.
+    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    const-string v1, "modern_bm_l_fix_014"
+
+    const/4 v2, 0x0
+
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v1
+
+    if-nez v1, :gok_bm_done
+
+    const-string v1, "V.bm.L"
+
+    const/16 v2, 0x13
+
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    const/16 v2, 0x3f
+
+    if-ne v1, v2, :gok_bm_mark
+
+    const-string v1, "V.bm"
+
+    const/16 v2, 0x13
+
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v2
+
+    const-string v0, "V.bm.L"
+
+    invoke-interface {v2, v0, v1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v2
+
+    invoke-interface {v2}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    :gok_bm_mark
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    const-string v1, "modern_bm_l_fix_014"
+
+    const/4 v2, 0x1
+
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    :gok_bm_done
     return-void
 .end method
 
@@ -2469,7 +2539,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.4"
 
     return-object p0
 .end method
@@ -12806,13 +12876,7 @@
 
     const/16 v10, 0xf
 
-    if-eqz v9, :cond_c
-
-    const/16 v9, 0xf
-
-    goto :goto_5
-
-    :cond_c
+    # 0.1.4: landscape Bottom Margin default equals portrait (19)
     const/16 v9, 0x13
 
     :goto_5
@@ -18051,10 +18115,15 @@
 .method private static writeClipboardTxtPreserving(Landroid/content/Context;Ljava/util/List;)V
     .locals 5
 
-    # 0.1.3: merged write for permanent clipboard. Current keyboard
-    # history first (newest first), then existing clipboard.txt entries
-    # that are no longer in the history, so a keyboard delete never
-    # removes anything from the local file. Duplicates are written once.
+    # 0.1.4: permanent clipboard merge that keeps clipboard.txt order.
+    # Existing file entries stay exactly where they are, so an item
+    # deleted from the keyboard keeps its position in the file instead
+    # of moving to the bottom. Only history entries that are not in
+    # the file yet (new copies) are added, newest first, on top.
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
+
+    move-result-object v1
+
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
@@ -18063,36 +18132,41 @@
 
     invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
-    move-result-object v1
-
-    :gok_pres_hist_loop
-    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
-
-    move-result v2
-
-    if-eqz v2, :gok_pres_file
-
-    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-
     move-result-object v2
 
-    if-eqz v2, :gok_pres_hist_loop
-
-    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z
+    :gok_pres_hist_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
 
     move-result v3
 
-    if-nez v3, :gok_pres_hist_loop
+    if-eqz v3, :gok_pres_file
 
-    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v3
+
+    if-eqz v3, :gok_pres_hist_loop
+
+    if-eqz v1, :gok_pres_hist_add
+
+    invoke-interface {v1, v3}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-nez v4, :gok_pres_hist_loop
+
+    :gok_pres_hist_add
+    invoke-virtual {v0, v3}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-nez v4, :gok_pres_hist_loop
+
+    invoke-virtual {v0, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
     goto :gok_pres_hist_loop
 
     :gok_pres_file
-    invoke-static {p0}, Lkl/ime/go/ModernKit;->readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
-
-    move-result-object v1
-
     if-eqz v1, :gok_pres_write
 
     invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -18126,6 +18200,253 @@
     invoke-static {p0, v0}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
 
     return-void
+.end method
+
+.method public static gokDeleteClipboardForever(Landroid/content/Context;ILjava/lang/String;)Z
+    .locals 6
+
+    # 0.1.4: deleting from Clipboard History removes the copy forever,
+    # including clipboard.txt, even when permanent clipboard is on.
+    # The matching keyboard-memory entry is removed too, so a later
+    # persist cannot resurrect it into the file.
+    if-eqz p0, :gok_del_done
+
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
+
+    move-result-object v0
+
+    if-eqz v0, :gok_del_done
+
+    if-ltz p1, :gok_del_done
+
+    invoke-interface {v0}, Ljava/util/List;->size()I
+
+    move-result v1
+
+    if-ge p1, v1, :gok_del_done
+
+    invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/String;
+
+    if-eqz p2, :gok_del_remove
+
+    invoke-virtual {p2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-nez v2, :gok_del_remove
+
+    # Stale index: fall back to removing the first matching text.
+    invoke-interface {v0, p2}, Ljava/util/List;->indexOf(Ljava/lang/Object;)I
+
+    move-result p1
+
+    if-ltz p1, :gok_del_done
+
+    :gok_del_remove
+    invoke-interface {v0, p1}, Ljava/util/List;->remove(I)Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/String;
+
+    invoke-static {p0, v0}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
+
+    # Remove every matching entry from keyboard memory.
+    sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    if-eqz v0, :gok_del_prefs
+
+    sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    iget-object v0, v0, Lkl/ime/oh/I;->cm:Lkl/ime/oh/CM;
+
+    if-eqz v0, :gok_del_prefs
+
+    iget-object v2, v0, Lkl/ime/oh/CM;->l:Ljava/util/LinkedList;
+
+    if-eqz v2, :gok_del_prefs
+
+    invoke-virtual {v2}, Ljava/util/LinkedList;->iterator()Ljava/util/Iterator;
+
+    move-result-object v2
+
+    :gok_del_loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v3
+
+    if-eqz v3, :gok_del_persist
+
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v3
+
+    check-cast v3, Landroid/content/ClipData;
+
+    if-eqz v3, :gok_del_loop
+
+    invoke-virtual {v3}, Landroid/content/ClipData;->getItemCount()I
+
+    move-result v4
+
+    if-lez v4, :gok_del_loop
+
+    const/4 v4, 0x0
+
+    invoke-virtual {v3, v4}, Landroid/content/ClipData;->getItemAt(I)Landroid/content/ClipData$Item;
+
+    move-result-object v3
+
+    invoke-virtual {v3}, Landroid/content/ClipData$Item;->getText()Ljava/lang/CharSequence;
+
+    move-result-object v3
+
+    if-eqz v3, :gok_del_loop
+
+    invoke-interface {v3}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_del_loop
+
+    invoke-interface {v2}, Ljava/util/Iterator;->remove()V
+
+    goto :gok_del_loop
+
+    :gok_del_persist
+    # Permanent off: persist would mirror history over the file and
+    # drop other file-only entries, so only update stored history.
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokIsClipboardUnlimited(Landroid/content/Context;)Z
+
+    move-result v2
+
+    if-eqz v2, :gok_del_prefs
+
+    const/4 v2, 0x0
+
+    sput-object v2, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
+
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->persistClipboardList(Lkl/ime/oh/CM;)V
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :gok_del_prefs
+    # No live keyboard: drop the text from the stored history JSON so
+    # initClipboard cannot bring it back on the next start.
+    :try_start_gok_del
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->getClipboardPrefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    const-string v2, "modern_clipboard_history_v1"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v3}, Lkl/ime/go/ModernKit;->gokDecryptClipboard(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    if-eqz v3, :gok_del_ok
+
+    new-instance v4, Lorg/json/JSONArray;
+
+    invoke-direct {v4, v3}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
+
+    new-instance v3, Lorg/json/JSONArray;
+
+    invoke-direct {v3}, Lorg/json/JSONArray;-><init>()V
+
+    const/4 v5, 0x0
+
+    :gok_del_json_loop
+    invoke-virtual {v4}, Lorg/json/JSONArray;->length()I
+
+    move-result v2
+
+    if-ge v5, v2, :gok_del_json_write
+
+    const/4 v2, 0x0
+
+    invoke-virtual {v4, v5, v2}, Lorg/json/JSONArray;->optString(ILjava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    if-eqz v2, :gok_del_json_next
+
+    invoke-virtual {v1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-nez v2, :gok_del_json_next
+
+    const/4 v2, 0x0
+
+    invoke-virtual {v4, v5, v2}, Lorg/json/JSONArray;->optString(ILjava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {v3, v2}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
+
+    :gok_del_json_next
+    add-int/lit8 v5, v5, 0x1
+
+    goto :gok_del_json_loop
+
+    :gok_del_json_write
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    const-string v2, "modern_clipboard_history_v1"
+
+    invoke-virtual {v3}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v3}, Lkl/ime/go/ModernKit;->gokEncryptClipboard(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    const/4 v0, 0x0
+
+    sput-object v0, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
+    :try_end_gok_del
+    .catchall {:try_start_gok_del .. :try_end_gok_del} :gok_del_catch
+
+    goto :gok_del_ok
+
+    :gok_del_catch
+    move-exception v0
+
+    :gok_del_ok
+    const/4 v0, 0x1
+
+    return v0
+
+    :gok_del_done
+    const/4 v0, 0x0
+
+    return v0
 .end method
 
 .method private static writeLogLine(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V

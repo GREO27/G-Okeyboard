@@ -16928,6 +16928,20 @@
 
     move-result-object p0
 
+    # 0.1.4: bottom size/margin is one value for both orientations,
+    # so the setting works the same in landscape as in portrait
+    const-string p1, "V.brh"
+
+    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object p0
+
+    const-string p1, "V.brh.L"
+
+    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object p0
+
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 2897
@@ -17025,6 +17039,20 @@
     invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p1
+
+    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object p0
+
+    # 0.1.4: bottom size/margin is one value for both orientations,
+    # so the setting works the same in landscape as in portrait
+    const-string p1, "V.bm"
+
+    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object p0
+
+    const-string p1, "V.bm.L"
 
     invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
@@ -27098,12 +27126,12 @@
 
     invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
-    # 0.1.3: faint credit at the very bottom of the main page
+    # 0.1.4: faint Honso credit pinned at the very bottom, outside scroll
     new-instance v0, Landroid/widget/TextView;
 
     invoke-direct {v0, v8}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
 
-    const-string v1, "Credit to Honso, creator of Multiling O Keyboard"
+    const-string v1, "Credit to Honso"
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
@@ -27129,7 +27157,7 @@
 
     move-result v1
 
-    const/16 v2, 0x18
+    const/16 v2, 0x88
 
     invoke-static {v8, v2}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
 
@@ -27141,7 +27169,7 @@
 
     move-result v3
 
-    const/16 v4, 0x20
+    const/16 v4, 0xc
 
     invoke-static {v8, v4}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
 
@@ -27149,7 +27177,7 @@
 
     invoke-virtual {v0, v1, v2, v3, v4}, Landroid/widget/TextView;->setPadding(IIII)V
 
-    invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+    move-object v6, v0
 
     .line 1202
     invoke-virtual {v14, v15}, Landroid/widget/ScrollView;->addView(Landroid/view/View;)V
@@ -27164,6 +27192,8 @@
     invoke-direct {v0, v1, v10, v2}, Landroid/widget/LinearLayout$LayoutParams;-><init>(IIF)V
 
     invoke-virtual {v13, v14, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    invoke-virtual {v13, v6}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
     .line 1205
     new-instance v0, Ljava/lang/ref/WeakReference;

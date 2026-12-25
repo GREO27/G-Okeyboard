@@ -10066,8 +10066,34 @@
 .end method
 
 .method public paste()V
-    .locals 1
+    .locals 2
 
+    # 0.1.4: Paste reads the latest copy detected on the keyboard
+    # clipboard page (first history entry), not a stale system clip
+    # left behind after that copy was deleted from the keyboard.
+    iget-object v0, p0, Lkl/ime/oh/I;->cm:Lkl/ime/oh/CM;
+
+    if-eqz v0, :gok_paste_legacy
+
+    const/4 v1, 0x0
+
+    invoke-virtual {v0, v1}, Lkl/ime/oh/CM;->g(I)Ljava/lang/CharSequence;
+
+    move-result-object v0
+
+    if-eqz v0, :gok_paste_legacy
+
+    invoke-interface {v0}, Ljava/lang/CharSequence;->length()I
+
+    move-result v1
+
+    if-lez v1, :gok_paste_legacy
+
+    invoke-virtual {p0, v0}, Lkl/ime/oh/I;->cm2(Ljava/lang/CharSequence;)V
+
+    return-void
+
+    :gok_paste_legacy
     const/4 v0, 0x1
 
     .line 5474
