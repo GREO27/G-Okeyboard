@@ -92,6 +92,8 @@
 
 .field private static sLastClipboardJson:Ljava/lang/String;
 
+.field private static sImeNavLiftPx:I
+
 .field private static final sMainHandler:Landroid/os/Handler;
 
 .field private static final sShadowPaint:Landroid/graphics/Paint;
@@ -17887,6 +17889,85 @@
     return-void
 .end method
 
+.method public static gokImeNavLiftPx()I
+    .locals 1
+
+    sget v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
+
+    return v0
+.end method
+
+.method public static gokOnImeInsets(Landroid/view/View;Landroid/view/WindowInsets;)V
+    .locals 5
+
+    # One position reader for the IME bottom gap: when the system already
+    # lifts the IME window above the navigation bar (immersive apps such
+    # as Trainz), the visible navigation inset is smaller than the bar
+    # height. That lift is subtracted from the bottom gap in V.us(), so
+    # the keys keep the same distance from the screen bottom everywhere.
+    :try_start_gok_insets
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v1, 0x1e
+
+    if-lt v0, v1, :gok_insets_done
+
+    if-eqz p1, :gok_insets_done
+
+    invoke-static {}, Landroid/view/WindowInsets$Type;->navigationBars()I
+
+    move-result v0
+
+    invoke-virtual {p1, v0}, Landroid/view/WindowInsets;->getInsets(I)Landroid/graphics/Insets;
+
+    move-result-object v1
+
+    iget v1, v1, Landroid/graphics/Insets;->bottom:I
+
+    invoke-virtual {p1, v0}, Landroid/view/WindowInsets;->getInsetsIgnoringVisibility(I)Landroid/graphics/Insets;
+
+    move-result-object v0
+
+    iget v0, v0, Landroid/graphics/Insets;->bottom:I
+
+    sub-int/2addr v0, v1
+
+    if-gez v0, :gok_insets_lift_ok
+
+    const/4 v0, 0x0
+
+    :gok_insets_lift_ok
+    sget v1, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
+
+    if-eq v0, v1, :gok_insets_done
+
+    sput v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v0, :gok_insets_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    iget-object v0, v0, Lkl/ime/oh/V;->mPv:Lkl/ime/oh/V$PV;
+
+    if-eqz v0, :gok_insets_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V$PV;->invalidate()V
+    :try_end_gok_insets
+    .catchall {:try_start_gok_insets .. :try_end_gok_insets} :gok_insets_catch
+
+    :gok_insets_done
+    return-void
+
+    :gok_insets_catch
+    move-exception v0
+
+    return-void
+.end method
+
 .method public static wrapInputView(Landroid/content/Context;Landroid/view/View;)Landroid/view/View;
     .locals 7
 
@@ -18026,6 +18107,14 @@
 
     .line 1208
     invoke-virtual {v0, p1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    new-instance v1, Lkl/ime/go/GokImeInsetsListener;
+
+    invoke-direct {v1}, Lkl/ime/go/GokImeInsetsListener;-><init>()V
+
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOnApplyWindowInsetsListener(Landroid/view/View$OnApplyWindowInsetsListener;)V
+
+    invoke-virtual {v0}, Landroid/widget/LinearLayout;->requestApplyInsets()V
 
     .line 1209
     return-object v0

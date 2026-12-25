@@ -6386,6 +6386,17 @@
 
     div-int/lit16 v4, v4, 0x5dc0
 
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokImeNavLiftPx()I
+
+    move-result v5
+
+    sub-int/2addr v4, v5
+
+    if-gez v4, :cond_gok_bg
+
+    const/4 v4, 0x0
+
+    :cond_gok_bg
     invoke-virtual {v1, v3, v0, v4}, Lkl/ime/oh/K;->us(III)V
 
     return-void
