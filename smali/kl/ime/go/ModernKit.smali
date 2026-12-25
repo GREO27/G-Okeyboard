@@ -2405,7 +2405,7 @@
     move-result v0
 
     .line 2768
-    const-string v1, "Version "
+    const-string v1, "G'Okeyboard \u2014 Version "
 
     if-ltz v0, :cond_1
 
@@ -2469,7 +2469,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.1.3"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3"
 
     return-object p0
 .end method
@@ -7156,9 +7156,12 @@
 .method public static gokIsClipboardUnlimited(Landroid/content/Context;)Z
     .locals 3
 
-    # 0.1.3: permanent (unlimited) clipboard option. When on, deleting
-    # from the keyboard must not delete clipboard.txt (local file only).
-    const/4 v0, 0x0
+    # 0.1.3 R: the permanent option the user sees is "Save Clipboard
+    # Permanently" (modern_cb_keep_permanent, default on). The first
+    # 0.1.3 build wrongly gated only on modern_cb_unlimited ("Limit
+    # Clipboard Tak Terbatas"), so clipboard.txt was still deleted.
+    # Preserve the file when either permanent option is on.
+    const/4 v0, 0x1
 
     if-nez p0, :gok_unlim_check
 
@@ -7170,7 +7173,17 @@
 
     move-result-object v1
 
+    const-string v2, "modern_cb_keep_permanent"
+
+    invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v0
+
+    if-nez v0, :gok_unlim_done
+
     const-string v2, "modern_cb_unlimited"
+
+    const/4 v0, 0x0
 
     invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
 
@@ -7179,6 +7192,7 @@
     .catchall {:try_start_gok_unlim .. :try_end_gok_unlim} :gok_unlim_catch
 
     :gok_unlim_catch
+    :gok_unlim_done
     return v0
 .end method
 
