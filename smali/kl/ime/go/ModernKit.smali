@@ -1151,7 +1151,17 @@
     invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->commit()Z
 
     .line 913
+    # 0.1.3: permanent clipboard on -> clear only the keyboard history,
+    # keep the local clipboard.txt file untouched
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokIsClipboardUnlimited(Landroid/content/Context;)Z
+
+    move-result v1
+
+    if-nez v1, :gok013_keep_txt
+
     invoke-static {v0}, Lkl/ime/go/ModernKit;->gokDeleteClipboardTxt(Landroid/content/Context;)V
+
+    :gok013_keep_txt
 
     .line 915
     :cond_1
@@ -2459,7 +2469,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "Version 0.1.2"
+    const-string p0, "Version 0.1.3"
 
     return-object p0
 .end method
@@ -7143,6 +7153,35 @@
     return v0
 .end method
 
+.method public static gokIsClipboardUnlimited(Landroid/content/Context;)Z
+    .locals 3
+
+    # 0.1.3: permanent (unlimited) clipboard option. When on, deleting
+    # from the keyboard must not delete clipboard.txt (local file only).
+    const/4 v0, 0x0
+
+    if-nez p0, :gok_unlim_check
+
+    return v0
+
+    :gok_unlim_check
+    :try_start_gok_unlim
+    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v1
+
+    const-string v2, "modern_cb_unlimited"
+
+    invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v0
+    :try_end_gok_unlim
+    .catchall {:try_start_gok_unlim .. :try_end_gok_unlim} :gok_unlim_catch
+
+    :gok_unlim_catch
+    return v0
+.end method
+
 .method private static isNewColorBehavior(Landroid/content/Context;)Z
     .locals 2
 
@@ -11798,7 +11837,23 @@
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     # GOK: clipboard file restored - mirror history to local clipboard.txt
+    # 0.1.3: permanent clipboard on -> merge instead of mirror, so items
+    # deleted from the keyboard stay in clipboard.txt and new copies are
+    # still added to the file
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokIsClipboardUnlimited(Landroid/content/Context;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok013_mirror_txt
+
+    invoke-static {v0, v2}, Lkl/ime/go/ModernKit;->writeClipboardTxtPreserving(Landroid/content/Context;Ljava/util/List;)V
+
+    goto :gok013_txt_written
+
+    :gok013_mirror_txt
     invoke-static {v0, v2}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
+
+    :gok013_txt_written
 
     sput-object v1, Lkl/ime/go/ModernKit;->sLastClipboardJson:Ljava/lang/String;
 
@@ -17980,9 +18035,81 @@
 .end method
 
 .method private static writeClipboardTxtPreserving(Landroid/content/Context;Ljava/util/List;)V
-    .locals 0
+    .locals 5
 
-    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
+    # 0.1.3: merged write for permanent clipboard. Current keyboard
+    # history first (newest first), then existing clipboard.txt entries
+    # that are no longer in the history, so a keyboard delete never
+    # removes anything from the local file. Duplicates are written once.
+    new-instance v0, Ljava/util/ArrayList;
+
+    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+
+    if-eqz p1, :gok_pres_file
+
+    invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v1
+
+    :gok_pres_hist_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v2
+
+    if-eqz v2, :gok_pres_file
+
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v2
+
+    if-eqz v2, :gok_pres_hist_loop
+
+    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :gok_pres_hist_loop
+
+    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    goto :gok_pres_hist_loop
+
+    :gok_pres_file
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
+
+    move-result-object v1
+
+    if-eqz v1, :gok_pres_write
+
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v1
+
+    :gok_pres_file_loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v2
+
+    if-eqz v2, :gok_pres_write
+
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v2
+
+    if-eqz v2, :gok_pres_file_loop
+
+    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :gok_pres_file_loop
+
+    invoke-virtual {v0, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    goto :gok_pres_file_loop
+
+    :gok_pres_write
+    invoke-static {p0, v0}, Lkl/ime/go/ModernKit;->writeClipboardTxt(Landroid/content/Context;Ljava/util/List;)V
 
     return-void
 .end method

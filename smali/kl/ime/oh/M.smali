@@ -280,7 +280,7 @@
 .method public static cl()Landroid/content/Intent;
     .locals 1
 
-    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.1.2"
+    const-string v0, "https://github.com/GREO27/G-Okeyboard/releases/tag/v0.1.3"
 
     .line 1106
     invoke-static {v0}, Lkl/ime/oh/M;->wp(Ljava/lang/String;)Landroid/content/Intent;

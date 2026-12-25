@@ -75,6 +75,27 @@
     return-void
 
     :cond_1
+    # 0.1.3: permanent clipboard on -> clipboard.txt entries are kept;
+    # turn the option off to delete from the file
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokIsClipboardUnlimited(Landroid/content/Context;)Z
+
+    move-result v1
+
+    if-eqz v1, :gok013_delete_txt
+
+    const-string v1, "Kept in clipboard.txt"
+
+    const/4 v2, 0x0
+
+    invoke-static {v0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Landroid/widget/Toast;->show()V
+
+    return-void
+
+    :gok013_delete_txt
     invoke-static {v0}, Lkl/ime/go/ModernKit;->readClipboardTxt(Landroid/content/Context;)Ljava/util/List;
 
     move-result-object v1

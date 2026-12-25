@@ -27098,6 +27098,59 @@
 
     invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
+    # 0.1.3: faint credit at the very bottom of the main page
+    new-instance v0, Landroid/widget/TextView;
+
+    invoke-direct {v0, v8}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    const-string v1, "Credit to Honso, creator of Multiling O Keyboard"
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    const/high16 v1, 0x41400000    # 12.0f
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextSize(F)V
+
+    iget v1, v12, Lkl/ime/go/GOKSettingsUI$Palette;->txtSecondary:I
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextColor(I)V
+
+    const/16 v1, 0x11
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setGravity(I)V
+
+    const v1, 0x3f266666    # 0.65f
+
+    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setAlpha(F)V
+
+    const/16 v1, 0x10
+
+    invoke-static {v8, v1}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
+
+    move-result v1
+
+    const/16 v2, 0x18
+
+    invoke-static {v8, v2}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
+
+    move-result v2
+
+    const/16 v3, 0x10
+
+    invoke-static {v8, v3}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
+
+    move-result v3
+
+    const/16 v4, 0x20
+
+    invoke-static {v8, v4}, Lkl/ime/go/ModernKit;->dp(Landroid/content/Context;I)I
+
+    move-result v4
+
+    invoke-virtual {v0, v1, v2, v3, v4}, Landroid/widget/TextView;->setPadding(IIII)V
+
+    invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
     .line 1202
     invoke-virtual {v14, v15}, Landroid/widget/ScrollView;->addView(Landroid/view/View;)V
 
