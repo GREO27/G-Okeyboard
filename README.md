@@ -71,6 +71,10 @@ empty space below it (highlighted above). This bug cannot be
 fixed and only happens in some apps. In other apps the keyboard
 sits at the bottom of the screen as expected.
 
+Workaround: use floatable mode in the affected apps. In floatable
+mode the keyboard can be moved freely, so this positioning bug
+does not occur.
+
 ## Rencana
 
 - Lokalisasi Indonesia penuh.
