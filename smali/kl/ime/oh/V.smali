@@ -6397,6 +6397,33 @@
     const/4 v4, 0x0
 
     :cond_gok_bg
+    # Gemini-proven fix: read orientation directly from DisplayMetrics
+    # here, not from the cached V.m suffix. In landscape enforce a
+    # 56dp minimum bottom margin so the bottom area height matches
+    # the Trainz presentation in every app.
+    sget-object v2, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+
+    if-eqz v2, :cond_gok_min_done
+
+    iget v5, v2, Landroid/util/DisplayMetrics;->widthPixels:I
+
+    iget v6, v2, Landroid/util/DisplayMetrics;->heightPixels:I
+
+    if-le v5, v6, :cond_gok_min_done
+
+    iget v2, v2, Landroid/util/DisplayMetrics;->densityDpi:I
+
+    const/16 v5, 0x38
+
+    mul-int v5, v5, v2
+
+    div-int/lit16 v5, v5, 0xa0
+
+    if-ge v4, v5, :cond_gok_min_done
+
+    move v4, v5
+
+    :cond_gok_min_done
     invoke-virtual {v1, v3, v0, v4}, Lkl/ime/oh/K;->us(III)V
 
     return-void
