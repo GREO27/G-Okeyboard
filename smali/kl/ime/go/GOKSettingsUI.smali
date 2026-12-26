@@ -17732,6 +17732,9 @@
     .line 3017
     sput-boolean p2, Lkl/ime/oh/V;->fd:Z
 
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+
+
     .line 3018
     sget-object p0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
@@ -17992,6 +17995,9 @@
 
     .line 2662
     sput-boolean p2, Lkl/ime/oh/V;->fd:Z
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+
 
     .line 2663
     sget-object p0, Lkl/ime/oh/S;->s:Lkl/ime/oh/S;

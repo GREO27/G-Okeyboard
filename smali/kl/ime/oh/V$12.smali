@@ -62,6 +62,9 @@
     .line 1547
     sput-boolean p2, Lkl/ime/oh/V;->fd:Z
 
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+
+
     goto :goto_0
 
     .line 1548

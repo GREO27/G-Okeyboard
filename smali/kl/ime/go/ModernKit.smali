@@ -2582,7 +2582,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3f"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3g"
 
     return-object p0
 .end method
@@ -17894,6 +17894,187 @@
 .end method
 
 
+
+
+.method public static gokApplyFloatableLandscape()V
+    .locals 4
+
+    # Floatable remake (0.1.3g): when floatable is switched on, in
+    # portrait or landscape, the landscape position/shape/size rows
+    # are seeded from floatable.txt. Only landscape rows are written
+    # (keys ending .L plus K.rxL), so nothing else overlaps and
+    # portrait settings are untouched. Seeding happens on enable;
+    # dragging/resizing afterwards still saves over these values.
+    :try_start_gok_float
+    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
+
+    if-eqz v0, :gok_float_done
+
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    if-eqz v0, :gok_float_done
+
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v1
+
+    const-string v2, "V.W.L"
+
+    const/16 v3, 0x513
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.H.L"
+
+    const/16 v3, 0x284
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.X.L"
+
+    const/16 v3, 0x418
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.Y.L"
+
+    const/16 v3, 0x144
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.bm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.bh.L"
+
+    const/16 v3, 0x1e
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.brh.L"
+
+    const/16 v3, 0x24
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.tm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.pd.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.gw.L"
+
+    const/16 v3, 0xa
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.gh.L"
+
+    const/16 v3, 0x14
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.th.L"
+
+    const/16 v3, 0x24
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.fs.L"
+
+    const/16 v3, 0x64
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.fs2.L"
+
+    const/16 v3, 0x5a
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.rx.L"
+
+    const/high16 v3, 0x41280000    # 10.5f
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "K.rxL"
+
+    const/high16 v3, 0x41280000    # 10.5f
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.WP.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.fs.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.sm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    # Sync V.m with the real orientation first (it can be stale or
+    # null when toggled from settings), then, if already in
+    # landscape, reload the seeded rows into the live fields now.
+    # In portrait nothing live changes; the rows are picked up by
+    # V.ls() when landscape is entered.
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
+
+    sget-object v0, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    const-string v1, ".L"
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :gok_float_done
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v0, :gok_float_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->ls()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+    :try_end_gok_float
+    .catchall {:try_start_gok_float .. :try_end_gok_float} :gok_float_catch
+
+    :gok_float_done
+    return-void
+
+    :gok_float_catch
+    move-exception v0
+
+    return-void
+.end method
 
 .method public static gokSyncOrientation()V
     .locals 4
