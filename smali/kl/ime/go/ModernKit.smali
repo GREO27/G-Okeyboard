@@ -2580,7 +2580,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3b"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3c"
 
     return-object p0
 .end method

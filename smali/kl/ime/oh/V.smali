@@ -6397,10 +6397,14 @@
     const/4 v4, 0x0
 
     :cond_gok_bg
-    # Gemini-proven fix: read orientation directly from DisplayMetrics
-    # here, not from the cached V.m suffix. In landscape enforce a
-    # 56dp minimum bottom margin so the bottom area height matches
-    # the Trainz presentation in every app.
+    # 0.1.3c: read orientation directly from DisplayMetrics here, not
+    # from the cached V.m suffix. The 0.1.3b 56dp floor sat above the
+    # whole Bottom Margin slider range (max 100 -> about 53dp), so the
+    # slider did nothing in landscape. Add the same lift as a constant
+    # offset instead (56dp at the default V.bm.L=63): the default
+    # Trainz/WhatsApp height is unchanged and the slider moves the
+    # bottom gap one-to-one again. SDK 35+ already adds 30 to V.bm
+    # above, so its offset is smaller.
     sget-object v2, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
 
     if-eqz v2, :cond_gok_min_done
@@ -6413,15 +6417,27 @@
 
     iget v2, v2, Landroid/util/DisplayMetrics;->densityDpi:I
 
-    const/16 v5, 0x38
+    const/16 v5, 0x16
 
+    sget v6, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v2, 0x23
+
+    if-lt v6, v2, :cond_gok_offset_dpi
+
+    const/4 v5, 0x6
+
+    :cond_gok_offset_dpi
+    sget-object v2, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+
+    iget v2, v2, Landroid/util/DisplayMetrics;->densityDpi:I
+
+    :cond_gok_offset
     mul-int v5, v5, v2
 
     div-int/lit16 v5, v5, 0xa0
 
-    if-ge v4, v5, :cond_gok_min_done
-
-    move v4, v5
+    add-int/2addr v4, v5
 
     :cond_gok_min_done
     invoke-virtual {v1, v3, v0, v4}, Lkl/ime/oh/K;->us(III)V
