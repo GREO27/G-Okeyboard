@@ -94,6 +94,8 @@
 
 .field private static sImeNavLiftPx:I
 
+.field public static sInputWrapper:Landroid/view/View;
+
 .field private static final sMainHandler:Landroid/os/Handler;
 
 .field private static final sShadowPaint:Landroid/graphics/Paint;
@@ -17937,10 +17939,6 @@
     const/4 v0, 0x0
 
     :gok_insets_lift_ok
-    sget v1, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
-
-    if-eq v0, v1, :gok_insets_done
-
     sput v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
 
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
@@ -17956,6 +17954,12 @@
     if-eqz v0, :gok_insets_done
 
     invoke-virtual {v0}, Lkl/ime/oh/V$PV;->invalidate()V
+
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_insets_done
+
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
     :try_end_gok_insets
     .catchall {:try_start_gok_insets .. :try_end_gok_insets} :gok_insets_catch
 
@@ -17963,6 +17967,88 @@
     return-void
 
     :gok_insets_catch
+    move-exception v0
+
+    return-void
+.end method
+
+
+.method public static gokApplyImePositionNow()V
+    .locals 3
+
+    # Force-read the current root insets instead of waiting for the
+    # listener: on first show in an immersive app the listener may not
+    # fire, leaving the previous app's lift locked in.
+    :try_start_gok_now
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_now_done
+
+    invoke-virtual {v0}, Landroid/view/View;->getRootWindowInsets()Landroid/view/WindowInsets;
+
+    move-result-object v1
+
+    if-eqz v1, :gok_now_recalc
+
+    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->gokOnImeInsets(Landroid/view/View;Landroid/view/WindowInsets;)V
+
+    goto :gok_now_done
+
+    :gok_now_recalc
+    sget-object v2, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v2, :gok_now_done
+
+    invoke-virtual {v2}, Lkl/ime/oh/V;->us()V
+
+    sget-object v2, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    iget-object v2, v2, Lkl/ime/oh/V;->mPv:Lkl/ime/oh/V$PV;
+
+    if-eqz v2, :gok_now_layout
+
+    invoke-virtual {v2}, Lkl/ime/oh/V$PV;->invalidate()V
+
+    :gok_now_layout
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
+    :try_end_gok_now
+    .catchall {:try_start_gok_now .. :try_end_gok_now} :gok_now_catch
+
+    :gok_now_done
+    return-void
+
+    :gok_now_catch
+    move-exception v0
+
+    return-void
+.end method
+
+.method public static gokRefreshImePosition()V
+    .locals 3
+
+    :try_start_gok_ref
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_ref_done
+
+    invoke-virtual {v0}, Landroid/view/View;->requestApplyInsets()V
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyImePositionNow()V
+
+    new-instance v1, Lkl/ime/go/GokImeRefreshRunnable;
+
+    const/4 v2, 0x0
+
+    invoke-direct {v1, v2}, Lkl/ime/go/GokImeRefreshRunnable;-><init>(I)V
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+    :try_end_gok_ref
+    .catchall {:try_start_gok_ref .. :try_end_gok_ref} :gok_ref_catch
+
+    :gok_ref_done
+    return-void
+
+    :gok_ref_catch
     move-exception v0
 
     return-void
@@ -18115,6 +18201,10 @@
     invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOnApplyWindowInsetsListener(Landroid/view/View$OnApplyWindowInsetsListener;)V
 
     invoke-virtual {v0}, Landroid/widget/LinearLayout;->requestApplyInsets()V
+
+    sput-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
     .line 1209
     return-object v0
