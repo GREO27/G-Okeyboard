@@ -94,6 +94,8 @@
 
 .field private static sImeNavLiftPx:I
 
+.field private static sImeWindowLiftPx:I
+
 .field public static sInputWrapper:Landroid/view/View;
 
 .field private static final sMainHandler:Landroid/os/Handler;
@@ -2580,7 +2582,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3c"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3d"
 
     return-object p0
 .end method
@@ -17892,11 +17894,152 @@
 .end method
 
 .method public static gokImeNavLiftPx()I
-    .locals 1
+    .locals 2
 
+    # 0.1.3d: the lift the system applies outside the IME window is not
+    # visible in the window's own insets (both inset values read the
+    # same inside an already-lifted window), which is why subtracting
+    # the inset lift never moved the keys in Trainz. Use whichever
+    # reader sees the larger lift: insets, or the measured distance
+    # from the input view bottom to the physical screen bottom.
     sget v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
 
+    sget v1, Lkl/ime/go/ModernKit;->sImeWindowLiftPx:I
+
+    if-ge v0, v1, :gok_lift_max_done
+
+    move v0, v1
+
+    :gok_lift_max_done
     return v0
+.end method
+
+.method public static gokMeasureWindowLiftPx()V
+    .locals 6
+
+    # Measure how far the bottom of the input view sits above the
+    # physical screen bottom. Immersive apps (Trainz) get the IME
+    # window lifted above the navigation area, normal apps let it
+    # reach the screen corner; subtracting this lift in V.us() keeps
+    # the keys at the same physical distance from the bottom in both.
+    :try_start_gok_wlift
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_wlift_done
+
+    invoke-virtual {v0}, Landroid/view/View;->isAttachedToWindow()Z
+
+    move-result v1
+
+    if-eqz v1, :gok_wlift_done
+
+    invoke-virtual {v0}, Landroid/view/View;->isLaidOut()Z
+
+    move-result v1
+
+    if-eqz v1, :gok_wlift_done
+
+    invoke-virtual {v0}, Landroid/view/View;->getHeight()I
+
+    move-result v1
+
+    if-lez v1, :gok_wlift_done
+
+    sget v2, Landroid/os/Build$VERSION;->SDK_INT:I
+
+    const/16 v3, 0x1e
+
+    if-lt v2, v3, :gok_wlift_done
+
+    sget-object v2, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    if-eqz v2, :gok_wlift_done
+
+    const-string v3, "window"
+
+    invoke-virtual {v2, v3}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+
+    move-result-object v2
+
+    check-cast v2, Landroid/view/WindowManager;
+
+    if-eqz v2, :gok_wlift_done
+
+    invoke-interface {v2}, Landroid/view/WindowManager;->getMaximumWindowMetrics()Landroid/view/WindowMetrics;
+
+    move-result-object v2
+
+    invoke-interface {v2}, Landroid/view/WindowMetrics;->getBounds()Landroid/graphics/Rect;
+
+    move-result-object v2
+
+    iget v3, v2, Landroid/graphics/Rect;->bottom:I
+
+    iget v2, v2, Landroid/graphics/Rect;->right:I
+
+    if-lez v3, :gok_wlift_done
+
+    # A floating keyboard is narrower than the screen; only correct a
+    # full-width docked keyboard (V.fd alone only means floating is
+    # allowed, it defaults to true).
+    invoke-virtual {v0}, Landroid/view/View;->getWidth()I
+
+    move-result v4
+
+    mul-int/lit8 v4, v4, 0xa
+
+    mul-int/lit8 v2, v2, 0x9
+
+    if-ge v4, v2, :gok_wlift_width_ok
+
+    const/4 v2, 0x0
+
+    sput v2, Lkl/ime/go/ModernKit;->sImeWindowLiftPx:I
+
+    goto :gok_wlift_done
+
+    :gok_wlift_width_ok
+    move v2, v3
+
+    const/4 v3, 0x2
+
+    new-array v4, v3, [I
+
+    invoke-virtual {v0, v4}, Landroid/view/View;->getLocationOnScreen([I)V
+
+    const/4 v3, 0x1
+
+    aget v5, v4, v3
+
+    if-lez v5, :gok_wlift_done
+
+    add-int/2addr v5, v1
+
+    sub-int v3, v2, v5
+
+    if-gez v3, :gok_wlift_clamp
+
+    const/4 v3, 0x0
+
+    :gok_wlift_clamp
+    div-int/lit8 v2, v2, 0x4
+
+    if-le v3, v2, :gok_wlift_store
+
+    move v3, v2
+
+    :gok_wlift_store
+    sput v3, Lkl/ime/go/ModernKit;->sImeWindowLiftPx:I
+    :try_end_gok_wlift
+    .catchall {:try_start_gok_wlift .. :try_end_gok_wlift} :gok_wlift_catch
+
+    :gok_wlift_done
+    return-void
+
+    :gok_wlift_catch
+    move-exception v0
+
+    return-void
 .end method
 
 .method public static gokSyncOrientation()V
@@ -18025,6 +18168,8 @@
     :gok_insets_lift_ok
     sput v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
 
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokMeasureWindowLiftPx()V
+
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
     if-eqz v0, :gok_insets_done
@@ -18064,6 +18209,8 @@
     # listener: on first show in an immersive app the listener may not
     # fire, leaving the previous app's lift locked in.
     :try_start_gok_now
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokMeasureWindowLiftPx()V
+
     sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
 
     if-eqz v0, :gok_now_done
