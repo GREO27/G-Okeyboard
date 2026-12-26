@@ -35,6 +35,7 @@ dibangun ulang:
 | `AndroidManifest.xml` | Manifest aplikasi |
 | `apktool.yml` | Konfigurasi build apktool |
 | `scripts/` | Script build lokal |
+| `docs/` | Gambar dan dokumentasi tambahan |
 | `backup/` | Arsip `.7z` APK unsigned tiap versi, untuk rollback |
 
 Revisi dikerjakan dengan mengedit smali dan resource langsung, jadi
@@ -60,6 +61,15 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 Versi sekarang **0.1.3e** (`versionCode` 209). Revisi satu jenis
 memakai versi tambahan seperti 0.1.01 dengan `versionCode` tetap.
+
+## Known bug
+
+![Keyboard floating above empty space in Trainz](docs/bug-posisi-trainz.jpg)
+
+In some apps, the keyboard sits too high in landscape, leaving
+empty space below it (highlighted above). This bug cannot be
+fixed and only happens in some apps. In other apps the keyboard
+sits at the bottom of the screen as expected.
 
 ## Rencana
 
