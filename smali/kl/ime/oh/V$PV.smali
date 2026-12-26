@@ -45,13 +45,15 @@
     return-void
 .end method
 
+
+# virtual methods
 .method public getAccessibilityNodeProvider()Landroid/view/accessibility/AccessibilityNodeProvider;
     .locals 2
 
     :try_start_0
     iget-object v0, p0, Lkl/ime/oh/V$PV;->a11yProvider:Landroid/view/accessibility/AccessibilityNodeProvider;
 
-    if-nez v0, :cond_done
+    if-nez v0, :cond_0
 
     invoke-static {p0}, Lkl/ime/go/KeyAccessibility;->create(Landroid/view/View;)Landroid/view/accessibility/AccessibilityNodeProvider;
 
@@ -59,7 +61,7 @@
 
     iput-object v0, p0, Lkl/ime/oh/V$PV;->a11yProvider:Landroid/view/accessibility/AccessibilityNodeProvider;
 
-    :cond_done
+    :cond_0
     return-object v0
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
@@ -72,8 +74,6 @@
     return-object v0
 .end method
 
-
-# virtual methods
 .method public onAttachedToWindow()V
     .locals 2
 
@@ -189,6 +189,8 @@
 
 .method protected onMeasure(II)V
     .locals 0
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
     .line 2286
     sget-object p1, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;

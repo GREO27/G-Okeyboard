@@ -2580,7 +2580,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.4"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3a"
 
     return-object p0
 .end method
@@ -17897,6 +17897,90 @@
     sget v0, Lkl/ime/go/ModernKit;->sImeNavLiftPx:I
 
     return v0
+.end method
+
+.method public static gokSyncOrientation()V
+    .locals 4
+
+    # Root cause of the floating keyboard in landscape games: the
+    # landscape size set (V.H.L / V.bm.L / ...) is only loaded in
+    # onStartInputView when restarting is false, and
+    # onConfigurationChanged never reloads it. Entering a landscape
+    # app therefore measures the input view with the portrait height
+    # (V$PV.onMeasure -> V.osY() from V.mH), leaving empty space
+    # below the keys until the app is left and re-entered.
+    # Sync the orientation suffix here on every show/measure.
+    :try_start_gok_sync
+    sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+
+    if-eqz v0, :gok_sync_done
+
+    sget-object v1, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v1, :gok_sync_done
+
+    invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+
+    move-result-object v0
+
+    sput-object v0, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+
+    iget v2, v0, Landroid/util/DisplayMetrics;->widthPixels:I
+
+    iget v3, v0, Landroid/util/DisplayMetrics;->heightPixels:I
+
+    if-le v2, v3, :gok_sync_portrait
+
+    const-string v2, ".L"
+
+    goto :gok_sync_cmp
+
+    :gok_sync_portrait
+    const-string v2, ""
+
+    :gok_sync_cmp
+    sget-object v3, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :gok_sync_done
+
+    sput-object v2, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    invoke-virtual {v1}, Lkl/ime/oh/V;->ls()V
+
+    invoke-virtual {v1}, Lkl/ime/oh/V;->us()V
+
+    iget-object v0, v1, Lkl/ime/oh/V;->mPv:Lkl/ime/oh/V$PV;
+
+    if-eqz v0, :gok_sync_wrap
+
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
+
+    invoke-virtual {v0}, Landroid/view/View;->invalidate()V
+
+    :gok_sync_wrap
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_sync_done
+
+    invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
+    :try_end_gok_sync
+    .catchall {:try_start_gok_sync .. :try_end_gok_sync} :gok_sync_catch
+
+    :gok_sync_done
+    return-void
+
+    :gok_sync_catch
+    move-exception v0
+
+    return-void
 .end method
 
 .method public static gokOnImeInsets(Landroid/view/View;Landroid/view/WindowInsets;)V

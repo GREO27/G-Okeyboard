@@ -7071,6 +7071,8 @@
     invoke-virtual {p1}, Lkl/ime/oh/V;->hb()Z
 
     :cond_0
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
+
     invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
     return-void
@@ -7080,6 +7082,8 @@
     .locals 0
 
     invoke-super {p0}, Landroid/inputmethodservice/InputMethodService;->onWindowShown()V
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
@@ -8251,6 +8255,8 @@
     invoke-direct {p0}, Lkl/ime/oh/I;->ss1()V
 
     :cond_shk
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
+
     const/4 v0, 0x0
 
     .line 959
@@ -8348,6 +8354,8 @@
     invoke-virtual {p1}, Lkl/ime/oh/V;->snap()V
 
     invoke-static {p1}, Lkl/ime/go/ImeNavColor;->forceSync(Lkl/ime/oh/V;)V
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
