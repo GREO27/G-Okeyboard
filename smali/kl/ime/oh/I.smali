@@ -7073,7 +7073,6 @@
     :cond_0
     invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
     return-void
 .end method
@@ -7085,7 +7084,6 @@
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
     return-void
 .end method
@@ -8357,7 +8355,6 @@
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokRefreshImePosition()V
 
     .line 993
     invoke-virtual {p0}, Lkl/ime/oh/I;->us()V

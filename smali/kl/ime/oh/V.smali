@@ -6386,15 +6386,16 @@
 
     div-int/lit16 v4, v4, 0x5dc0
 
-    # 0.1.3e: lift is subtracted from the total gap below, after
-    # the landscape offset, not from the margin part alone.
+    # 0.1.3f: the navigation IME is ignored entirely. No insets are
+    # read and no window lift is subtracted; the bottom gap is the
+    # Bottom Margin value plus the landscape offset, from the bottom
+    # of the IME window as placed by the system (pre-nav-IME style).
     # 0.1.3c: read orientation directly from DisplayMetrics here, not
     # from the cached V.m suffix. The 0.1.3b 56dp floor sat above the
     # whole Bottom Margin slider range (max 100 -> about 53dp), so the
-    # slider did nothing in landscape. Add the same lift as a constant
-    # offset instead (56dp at the default V.bm.L=63): the default
-    # Trainz/WhatsApp height is unchanged and the slider moves the
-    # bottom gap one-to-one again. SDK 35+ already adds 30 to V.bm
+    # slider did nothing in landscape. A constant offset instead
+    # (56dp total at the default V.bm.L=63) keeps the slider moving
+    # the bottom gap one-to-one. SDK 35+ already adds 30 to V.bm
     # above, so its offset is smaller.
     sget-object v2, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
 
@@ -6431,17 +6432,6 @@
     add-int/2addr v4, v5
 
     :cond_gok_min_done
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokImeNavLiftPx()I
-
-    move-result v5
-
-    sub-int/2addr v4, v5
-
-    if-gez v4, :cond_gok_bg
-
-    const/4 v4, 0x0
-
-    :cond_gok_bg
     invoke-virtual {v1, v3, v0, v4}, Lkl/ime/oh/K;->us(III)V
 
     return-void
