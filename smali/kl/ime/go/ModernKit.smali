@@ -2582,7 +2582,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3g"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3h"
 
     return-object p0
 .end method
@@ -17908,7 +17908,7 @@
     :try_start_gok_float
     sget-boolean v0, Lkl/ime/oh/V;->fd:Z
 
-    if-eqz v0, :gok_float_done
+    if-eqz v0, :gok_float_restore
 
     sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
 
@@ -17921,6 +17921,558 @@
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
     move-result-object v1
+
+    # 0.1.3h: save the pre-floatable landscape rows once, so
+    # switching floatable off restores them exactly.
+    const-string v2, "gok_float_backup_saved"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    if-nez v3, :gok_float_seed
+
+    const-string v2, "V.W.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_1
+
+    const-string v2, "V.W.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.W.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_1
+
+    :gok_save_absent_1
+    const-string v2, "gok_float_backup_V.W.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_1
+    const-string v2, "V.H.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_2
+
+    const-string v2, "V.H.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.H.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_2
+
+    :gok_save_absent_2
+    const-string v2, "gok_float_backup_V.H.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_2
+    const-string v2, "V.X.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_3
+
+    const-string v2, "V.X.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.X.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_3
+
+    :gok_save_absent_3
+    const-string v2, "gok_float_backup_V.X.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_3
+    const-string v2, "V.Y.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_4
+
+    const-string v2, "V.Y.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.Y.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_4
+
+    :gok_save_absent_4
+    const-string v2, "gok_float_backup_V.Y.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_4
+    const-string v2, "V.bm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_5
+
+    const-string v2, "V.bm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.bm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_5
+
+    :gok_save_absent_5
+    const-string v2, "gok_float_backup_V.bm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_5
+    const-string v2, "V.bh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_6
+
+    const-string v2, "V.bh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.bh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_6
+
+    :gok_save_absent_6
+    const-string v2, "gok_float_backup_V.bh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_6
+    const-string v2, "V.brh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_7
+
+    const-string v2, "V.brh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.brh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_7
+
+    :gok_save_absent_7
+    const-string v2, "gok_float_backup_V.brh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_7
+    const-string v2, "V.tm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_8
+
+    const-string v2, "V.tm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.tm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_8
+
+    :gok_save_absent_8
+    const-string v2, "gok_float_backup_V.tm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_8
+    const-string v2, "K.pd.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_9
+
+    const-string v2, "K.pd.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.pd.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_9
+
+    :gok_save_absent_9
+    const-string v2, "gok_float_backup_K.pd.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_9
+    const-string v2, "K.gw.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_10
+
+    const-string v2, "K.gw.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.gw.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_10
+
+    :gok_save_absent_10
+    const-string v2, "gok_float_backup_K.gw.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_10
+    const-string v2, "K.gh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_11
+
+    const-string v2, "K.gh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.gh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_11
+
+    :gok_save_absent_11
+    const-string v2, "gok_float_backup_K.gh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_11
+    const-string v2, "K.th.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_12
+
+    const-string v2, "K.th.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.th.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_12
+
+    :gok_save_absent_12
+    const-string v2, "gok_float_backup_K.th.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_12
+    const-string v2, "K.fs.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_13
+
+    const-string v2, "K.fs.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.fs.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_13
+
+    :gok_save_absent_13
+    const-string v2, "gok_float_backup_K.fs.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_13
+    const-string v2, "K.fs2.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_14
+
+    const-string v2, "K.fs2.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.fs2.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_14
+
+    :gok_save_absent_14
+    const-string v2, "gok_float_backup_K.fs2.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_14
+    const-string v2, "K.rx.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_15
+
+    const-string v2, "K.rx.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getFloat(Ljava/lang/String;F)F
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.rx.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_15
+
+    :gok_save_absent_15
+    const-string v2, "gok_float_backup_K.rx.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_15
+    const-string v2, "K.rxL"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_16
+
+    const-string v2, "K.rxL"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getFloat(Ljava/lang/String;F)F
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_K.rxL"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_16
+
+    :gok_save_absent_16
+    const-string v2, "gok_float_backup_K.rxL"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_16
+    const-string v2, "V.WP.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_17
+
+    const-string v2, "V.WP.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.WP.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_17
+
+    :gok_save_absent_17
+    const-string v2, "gok_float_backup_V.WP.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_17
+    const-string v2, "V.fs.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_18
+
+    const-string v2, "V.fs.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.fs.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_18
+
+    :gok_save_absent_18
+    const-string v2, "gok_float_backup_V.fs.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_18
+    const-string v2, "V.sm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_save_absent_19
+
+    const-string v2, "V.sm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "gok_float_backup_V.sm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_save_next_19
+
+    :gok_save_absent_19
+    const-string v2, "gok_float_backup_V.sm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_save_next_19
+    const-string v2, "gok_float_backup_saved"
+
+    const/4 v3, 0x1
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    :gok_float_seed
 
     const-string v2, "V.W.L"
 
@@ -18064,6 +18616,594 @@
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
     invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+    goto :gok_float_done
+
+    # 0.1.3h: floatable switched off; restore the saved rows.
+    :gok_float_restore
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    if-eqz v0, :gok_float_done
+
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    const-string v2, "gok_float_backup_saved"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_float_done
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v1
+
+    const-string v2, "gok_float_backup_V.W.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_1
+
+    const-string v2, "gok_float_backup_V.W.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.W.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_1
+
+    :gok_restore_absent_1
+    const-string v2, "V.W.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_1
+    const-string v2, "gok_float_backup_V.H.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_2
+
+    const-string v2, "gok_float_backup_V.H.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.H.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_2
+
+    :gok_restore_absent_2
+    const-string v2, "V.H.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_2
+    const-string v2, "gok_float_backup_V.X.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_3
+
+    const-string v2, "gok_float_backup_V.X.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.X.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_3
+
+    :gok_restore_absent_3
+    const-string v2, "V.X.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_3
+    const-string v2, "gok_float_backup_V.Y.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_4
+
+    const-string v2, "gok_float_backup_V.Y.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.Y.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_4
+
+    :gok_restore_absent_4
+    const-string v2, "V.Y.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_4
+    const-string v2, "gok_float_backup_V.bm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_5
+
+    const-string v2, "gok_float_backup_V.bm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.bm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_5
+
+    :gok_restore_absent_5
+    const-string v2, "V.bm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_5
+    const-string v2, "gok_float_backup_V.bh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_6
+
+    const-string v2, "gok_float_backup_V.bh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.bh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_6
+
+    :gok_restore_absent_6
+    const-string v2, "V.bh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_6
+    const-string v2, "gok_float_backup_V.brh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_7
+
+    const-string v2, "gok_float_backup_V.brh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.brh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_7
+
+    :gok_restore_absent_7
+    const-string v2, "V.brh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_7
+    const-string v2, "gok_float_backup_V.tm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_8
+
+    const-string v2, "gok_float_backup_V.tm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "V.tm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_8
+
+    :gok_restore_absent_8
+    const-string v2, "V.tm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_8
+    const-string v2, "gok_float_backup_K.pd.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_9
+
+    const-string v2, "gok_float_backup_K.pd.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.pd.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_9
+
+    :gok_restore_absent_9
+    const-string v2, "K.pd.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_9
+    const-string v2, "gok_float_backup_K.gw.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_10
+
+    const-string v2, "gok_float_backup_K.gw.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.gw.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_10
+
+    :gok_restore_absent_10
+    const-string v2, "K.gw.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_10
+    const-string v2, "gok_float_backup_K.gh.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_11
+
+    const-string v2, "gok_float_backup_K.gh.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.gh.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_11
+
+    :gok_restore_absent_11
+    const-string v2, "K.gh.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_11
+    const-string v2, "gok_float_backup_K.th.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_12
+
+    const-string v2, "gok_float_backup_K.th.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.th.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_12
+
+    :gok_restore_absent_12
+    const-string v2, "K.th.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_12
+    const-string v2, "gok_float_backup_K.fs.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_13
+
+    const-string v2, "gok_float_backup_K.fs.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.fs.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_13
+
+    :gok_restore_absent_13
+    const-string v2, "K.fs.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_13
+    const-string v2, "gok_float_backup_K.fs2.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_14
+
+    const-string v2, "gok_float_backup_K.fs2.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v3
+
+    const-string v2, "K.fs2.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_14
+
+    :gok_restore_absent_14
+    const-string v2, "K.fs2.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_14
+    const-string v2, "gok_float_backup_K.rx.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_15
+
+    const-string v2, "gok_float_backup_K.rx.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getFloat(Ljava/lang/String;F)F
+
+    move-result v3
+
+    const-string v2, "K.rx.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_15
+
+    :gok_restore_absent_15
+    const-string v2, "K.rx.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_15
+    const-string v2, "gok_float_backup_K.rxL"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_16
+
+    const-string v2, "gok_float_backup_K.rxL"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getFloat(Ljava/lang/String;F)F
+
+    move-result v3
+
+    const-string v2, "K.rxL"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_16
+
+    :gok_restore_absent_16
+    const-string v2, "K.rxL"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_16
+    const-string v2, "gok_float_backup_V.WP.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_17
+
+    const-string v2, "gok_float_backup_V.WP.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "V.WP.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_17
+
+    :gok_restore_absent_17
+    const-string v2, "V.WP.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_17
+    const-string v2, "gok_float_backup_V.fs.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_18
+
+    const-string v2, "gok_float_backup_V.fs.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "V.fs.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_18
+
+    :gok_restore_absent_18
+    const-string v2, "V.fs.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_18
+    const-string v2, "gok_float_backup_V.sm.L"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :gok_restore_absent_19
+
+    const-string v2, "gok_float_backup_V.sm.L"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v3
+
+    const-string v2, "V.sm.L"
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    goto :gok_restore_next_19
+
+    :gok_restore_absent_19
+    const-string v2, "V.sm.L"
+
+    invoke-interface {v1, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :gok_restore_next_19
+    const-string v2, "gok_float_backup_saved"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
+
+    sget-object v0, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    const-string v1, ".L"
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :gok_float_done
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v0, :gok_float_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->ls()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+
     :try_end_gok_float
     .catchall {:try_start_gok_float .. :try_end_gok_float} :gok_float_catch
 
@@ -19322,12 +20462,16 @@
 
     move-result v6
 
-    # Portrait: full short-side width, height 32% of long side, docked bottom.
+    # Portrait: full short-side width, height 33% of long side
+    # (settings.txt: 777 of 2352), rounded up so the slider reads
+    # 33, not 31. Docked bottom.
     const-string v2, "V.W"
 
     invoke-interface {v1, v2, v5}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
-    mul-int/lit16 v3, v6, 0x20
+    mul-int/lit16 v3, v6, 0x21
+
+    add-int/lit16 v3, v3, 0x63
 
     const/16 v4, 0x64
 
