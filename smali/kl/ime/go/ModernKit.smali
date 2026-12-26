@@ -96,6 +96,10 @@
 
 .field private static sImeWindowLiftPx:I
 
+.field private static sImeLayoutListener:Lkl/ime/go/GokImeLayoutListener;
+
+.field private static sImeRemeasureAt:J
+
 .field public static sInputWrapper:Landroid/view/View;
 
 .field private static final sMainHandler:Landroid/os/Handler;
@@ -2582,7 +2586,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.3d"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.3e"
 
     return-object p0
 .end method
@@ -18285,6 +18289,102 @@
     return-void
 .end method
 
+.method public static gokScheduleImeRemeasure()V
+    .locals 5
+
+    # 0.1.3e: an insets event is delivered before the IME window has
+    # actually moved, so measuring inside it reads the old position
+    # (lift zero) and the correction is lost when the system then
+    # lifts the window. Re-measure after the move settles.
+    :try_start_gok_sched
+    sget-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
+
+    if-eqz v0, :gok_sched_done
+
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+
+    move-result-wide v1
+
+    sget-wide v3, Lkl/ime/go/ModernKit;->sImeRemeasureAt:J
+
+    sub-long/2addr v1, v3
+
+    const-wide/16 v3, 0x12c
+
+    cmp-long v1, v1, v3
+
+    if-ltz v1, :gok_sched_done
+
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+
+    move-result-wide v1
+
+    sput-wide v1, Lkl/ime/go/ModernKit;->sImeRemeasureAt:J
+
+    new-instance v1, Lkl/ime/go/GokImeRefreshRunnable;
+
+    const/4 v2, 0x0
+
+    invoke-direct {v1, v2}, Lkl/ime/go/GokImeRefreshRunnable;-><init>(I)V
+
+    const-wide/16 v2, 0x78
+
+    invoke-virtual/range {v0 .. v3}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+    :try_end_gok_sched
+    .catchall {:try_start_gok_sched .. :try_end_gok_sched} :gok_sched_catch
+
+    :gok_sched_done
+    return-void
+
+    :gok_sched_catch
+    move-exception v0
+
+    return-void
+.end method
+
+.method public static gokOnImeLayout()V
+    .locals 3
+
+    # 0.1.3e: global layout runs after the window is placed and
+    # before it is drawn, so measuring here gives the correct lift
+    # on the very first frame and again whenever the system moves
+    # the window (immersive nav-bar auto-hide). The bottom gap is
+    # drawing geometry only, so invalidate without requestLayout
+    # to avoid a layout loop.
+    :try_start_gok_layout
+    sget v0, Lkl/ime/go/ModernKit;->sImeWindowLiftPx:I
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokMeasureWindowLiftPx()V
+
+    sget v1, Lkl/ime/go/ModernKit;->sImeWindowLiftPx:I
+
+    if-eq v0, v1, :gok_layout_done
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v0, :gok_layout_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    iget-object v0, v0, Lkl/ime/oh/V;->mPv:Lkl/ime/oh/V$PV;
+
+    if-eqz v0, :gok_layout_done
+
+    invoke-virtual {v0}, Lkl/ime/oh/V$PV;->invalidate()V
+    :try_end_gok_layout
+    .catchall {:try_start_gok_layout .. :try_end_gok_layout} :gok_layout_catch
+
+    :gok_layout_done
+    return-void
+
+    :gok_layout_catch
+    move-exception v0
+
+    return-void
+.end method
+
 .method public static wrapInputView(Landroid/content/Context;Landroid/view/View;)Landroid/view/View;
     .locals 7
 
@@ -18432,6 +18532,24 @@
     invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOnApplyWindowInsetsListener(Landroid/view/View$OnApplyWindowInsetsListener;)V
 
     invoke-virtual {v0}, Landroid/widget/LinearLayout;->requestApplyInsets()V
+
+    sget-object v1, Lkl/ime/go/ModernKit;->sImeLayoutListener:Lkl/ime/go/GokImeLayoutListener;
+
+    if-nez v1, :gok_layout_listener_ready
+
+    new-instance v1, Lkl/ime/go/GokImeLayoutListener;
+
+    invoke-direct {v1}, Lkl/ime/go/GokImeLayoutListener;-><init>()V
+
+    sput-object v1, Lkl/ime/go/ModernKit;->sImeLayoutListener:Lkl/ime/go/GokImeLayoutListener;
+
+    :gok_layout_listener_ready
+
+    invoke-virtual {v0}, Landroid/widget/LinearLayout;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+
+    move-result-object v2
+
+    invoke-virtual {v2, v1}, Landroid/view/ViewTreeObserver;->addOnGlobalLayoutListener(Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;)V
 
     sput-object v0, Lkl/ime/go/ModernKit;->sInputWrapper:Landroid/view/View;
 

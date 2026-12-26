@@ -6386,17 +6386,8 @@
 
     div-int/lit16 v4, v4, 0x5dc0
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokImeNavLiftPx()I
-
-    move-result v5
-
-    sub-int/2addr v4, v5
-
-    if-gez v4, :cond_gok_bg
-
-    const/4 v4, 0x0
-
-    :cond_gok_bg
+    # 0.1.3e: lift is subtracted from the total gap below, after
+    # the landscape offset, not from the margin part alone.
     # 0.1.3c: read orientation directly from DisplayMetrics here, not
     # from the cached V.m suffix. The 0.1.3b 56dp floor sat above the
     # whole Bottom Margin slider range (max 100 -> about 53dp), so the
@@ -6440,6 +6431,17 @@
     add-int/2addr v4, v5
 
     :cond_gok_min_done
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokImeNavLiftPx()I
+
+    move-result v5
+
+    sub-int/2addr v4, v5
+
+    if-gez v4, :cond_gok_bg
+
+    const/4 v4, 0x0
+
+    :cond_gok_bg
     invoke-virtual {v1, v3, v0, v4}, Lkl/ime/oh/K;->us(III)V
 
     return-void
