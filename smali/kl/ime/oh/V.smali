@@ -882,7 +882,7 @@
 .end method
 
 .method private iPW(Landroid/widget/PopupWindow;Landroid/view/View;)V
-    .locals 0
+    .locals 1
 
     .line 347
     invoke-virtual {p1, p2}, Landroid/widget/PopupWindow;->setContentView(Landroid/view/View;)V
@@ -903,6 +903,9 @@
     invoke-virtual {p1, p2}, Landroid/widget/PopupWindow;->setWidth(I)V
 
     iget p2, p0, Lkl/ime/oh/V;->mH:I
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
+    move-result v0
+    add-int/2addr p2, v0
 
     .line 359
     invoke-virtual {p1, p2}, Landroid/widget/PopupWindow;->setHeight(I)V
@@ -6146,6 +6149,9 @@
     invoke-static {v2, v3}, Ljava/lang/Math;->min(II)I
 
     move-result v2
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
+    move-result v3
+    add-int/2addr v2, v3
 
     :goto_1
     iget-object v3, p0, Lkl/ime/oh/V;->mPW:Landroid/widget/PopupWindow;

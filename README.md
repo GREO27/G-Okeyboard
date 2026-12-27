@@ -59,7 +59,7 @@ Hasilnya masuk folder `dist/`. Password keystore ditanyakan
 
 ## Versi
 
-Versi sekarang **0.1.4a** (`versionCode` 210). Revisi satu jenis
+Versi sekarang **0.1.4b** (`versionCode` 210). Revisi satu jenis
 memakai versi tambahan seperti 0.1.01 dengan `versionCode` tetap.
 
 ## Known bug

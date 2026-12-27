@@ -17801,7 +17801,7 @@
     return-void
 .end method
 
-.method static synthetic lambda$renderStylePos4Page$112(Landroid/content/SharedPreferences;Lkl/ime/go/GOKSettingsUI$GboardSwitch;Z)V
+.method static synthetic lambda$renderStylePos4Page$112(Landroid/content/SharedPreferences;Landroid/app/Activity;Lkl/ime/go/GOKSettingsUI$GboardSwitch;Z)V
     .locals 0
 
     .line 3016
@@ -17809,16 +17809,16 @@
 
     move-result-object p0
 
-    const-string p1, "V.fd"
+    const-string p2, "V.fd"
 
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {p0, p2, p3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
 
     move-result-object p0
 
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 3017
-    sput-boolean p2, Lkl/ime/oh/V;->fd:Z
+    sput-boolean p3, Lkl/ime/oh/V;->fd:Z
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
 
@@ -17839,7 +17839,8 @@
     .line 3019
     :cond_0
     invoke-static {}, Lkl/ime/go/ModernKit;->liveRefresh()V
-
+    # show/hide the Floatable Scale row immediately
+    invoke-static {p1}, Lkl/ime/go/GOKSettingsUI;->renderStylePos4Page(Landroid/app/Activity;)V
     .line 3020
     return-void
 .end method
@@ -29314,7 +29315,8 @@
 
     new-instance v7, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda79;
 
-    invoke-direct {v7, v10}, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda79;-><init>(Landroid/content/SharedPreferences;)V
+    move-object/from16 v0, p0
+    invoke-direct {v7, v10, v0}, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda79;-><init>(Landroid/content/SharedPreferences;Landroid/app/Activity;)V
 
     .line 3014
     const/4 v2, 0x4
@@ -29335,9 +29337,9 @@
 
     invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
-    # 0.1.4a: floatable scale, landscape page only. In portrait
-    # the suffix is empty and the row is not added. The value is
-    # stored always, but only applied while floatable is on.
+    # 0.1.4b: floatable scale row only while floatable is on
+    # (gok_scale_visible) and only on the landscape page.
+    if-eqz v5, :gok_no_float_scale
     const-string v0, ".L"
 
     move-object/from16 v1, v27

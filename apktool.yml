@@ -10,7 +10,7 @@ packageInfo:
   forcedPackageId: 127
 versionInfo:
   versionCode: 210
-  versionName: 0.1.4a
+  versionName: 0.1.4b
 doNotCompress:
 - arsc
 - so

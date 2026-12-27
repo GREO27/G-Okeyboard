@@ -17,6 +17,7 @@
 # instance fields
 .field r:Z
 
+
 .field final synthetic this$0:Lkl/ime/oh/V;
 
 
@@ -95,6 +96,7 @@
 
     .line 2477
     invoke-virtual {v0, p1}, Lkl/ime/oh/V;->d(Landroid/graphics/Canvas;)V
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->gokDrawFloatHandle(Landroid/view/View;Landroid/graphics/Canvas;)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
@@ -116,6 +118,11 @@
     const/4 v0, 0x1
 
     :try_start_0
+    invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->gokFloatHandleTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+    move-result v1
+    if-eqz v1, :gok_not_handle
+    return v0
+    :gok_not_handle
     iget-boolean v1, p0, Lkl/ime/oh/V$V1;->r:Z
 
     if-eqz v1, :cond_0
