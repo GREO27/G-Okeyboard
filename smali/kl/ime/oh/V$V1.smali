@@ -42,10 +42,11 @@
 
 # virtual methods
 .method protected onDraw(Landroid/graphics/Canvas;)V
-    .locals 2
+    .locals 3
 
     .line 2473
-    :try_start_0
+    :gok_draw_try
+    const/4 v2, -0x1
     invoke-virtual {p0}, Lkl/ime/oh/V$V1;->getWidth()I
 
     move-result v0
@@ -61,6 +62,8 @@
     return-void
 
     :cond_0
+    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
+    move-result v2
     iget-boolean v0, p0, Lkl/ime/oh/V$V1;->r:Z
 
     if-eqz v0, :cond_1
@@ -96,17 +99,24 @@
 
     .line 2477
     invoke-virtual {v0, p1}, Lkl/ime/oh/V;->d(Landroid/graphics/Canvas;)V
+    invoke-virtual {p1, v2}, Landroid/graphics/Canvas;->restoreToCount(I)V
     invoke-static {p0, p1}, Lkl/ime/go/ModernKit;->gokDrawFloatHandle(Landroid/view/View;Landroid/graphics/Canvas;)V
-    :try_end_0
-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+    :gok_draw_try_end
+    .catchall {:gok_draw_try .. :gok_draw_try_end} :gok_draw_catch
 
     goto :goto_0
 
-    :catchall_0
-    move-exception p1
+    :gok_draw_catch
+    move-exception v0
+    if-ltz v2, :gok_no_restore
+    :gok_restore_try
+    invoke-virtual {p1, v2}, Landroid/graphics/Canvas;->restoreToCount(I)V
+    :gok_restore_try_end
+    .catchall {:gok_restore_try .. :gok_restore_try_end} :gok_no_restore
+    :gok_no_restore
 
     .line 2479
-    invoke-static {p1}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
+    invoke-static {v0}, Lkl/ime/oh/M;->err(Ljava/lang/Throwable;)V
 
     :goto_0
     return-void

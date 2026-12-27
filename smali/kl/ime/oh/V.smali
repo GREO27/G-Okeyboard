@@ -6094,6 +6094,35 @@
     invoke-virtual {v0, v2, v1, v1, v1}, Landroid/widget/PopupWindow;->showAtLocation(Landroid/view/View;III)V
 
     :cond_2
+    # 0.1.4c: clamp floatable position fully on screen
+    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
+    if-eqz v0, :gok_clamp_done
+    sget-object v0, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+    if-eqz v0, :gok_clamp_done
+    iget v1, v0, Landroid/util/DisplayMetrics;->widthPixels:I
+    iget v2, p0, Lkl/ime/oh/V;->mW:I
+    sub-int/2addr v1, v2
+    iget v2, p0, Lkl/ime/oh/V;->mX:I
+    invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
+    move-result v2
+    const/4 v1, 0x0
+    invoke-static {v1, v2}, Ljava/lang/Math;->max(II)I
+    move-result v2
+    iput v2, p0, Lkl/ime/oh/V;->mX:I
+    iget v1, v0, Landroid/util/DisplayMetrics;->heightPixels:I
+    iget v2, p0, Lkl/ime/oh/V;->mH:I
+    sub-int/2addr v1, v2
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
+    move-result v2
+    sub-int/2addr v1, v2
+    iget v2, p0, Lkl/ime/oh/V;->mY:I
+    invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
+    move-result v2
+    const/4 v1, 0x0
+    invoke-static {v1, v2}, Ljava/lang/Math;->max(II)I
+    move-result v2
+    iput v2, p0, Lkl/ime/oh/V;->mY:I
+    :gok_clamp_done
     iget v0, p0, Lkl/ime/oh/V;->mY:I
 
     .line 747

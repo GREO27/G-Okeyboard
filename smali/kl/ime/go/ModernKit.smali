@@ -2588,7 +2588,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.4b"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.4c"
 
     return-object p0
 .end method
@@ -18133,6 +18133,13 @@
     :gok_rescale_us
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
     invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+    # 0.1.4c: resize/reposition the popup NOW. Without update()
+    # the popup kept its old size, so a bigger keyboard was
+    # clipped on the right and a smaller one left a wide strip.
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
     :gok_rescale_done
     return-void
     :try_end_gok_rescale
@@ -18217,6 +18224,10 @@
 
 .method public static gokDrawFloatHandle(Landroid/view/View;Landroid/graphics/Canvas;)V
     .locals 9
+    # 0.1.4c: pill only, NO background strip. Drawn in view coords
+    # (V$V1 restores the canvas after V.d, whose osX/osY translate
+    # used to push the bar far below the space bar). Pill sits
+    # right below the keyboard bottom edge (mH), centred on mW.
     :try_start_gok_drawh
     sget-boolean v0, Lkl/ime/oh/V;->fd:Z
     if-eqz v0, :gok_drawh_done
@@ -18226,24 +18237,9 @@
     move-result v1
     if-lez v1, :gok_drawh_done
     iget v2, v0, Lkl/ime/oh/V;->mH:I
-    invoke-virtual {p0}, Landroid/view/View;->getWidth()I
-    move-result v3
     new-instance v4, Landroid/graphics/Paint;
     const/4 v5, 0x1
     invoke-direct {v4, v5}, Landroid/graphics/Paint;-><init>(I)V
-    iget-object v5, v0, Lkl/ime/oh/V;->co:[I
-    const/4 v6, 0x0
-    aget v5, v5, v6
-    invoke-virtual {v4, v5}, Landroid/graphics/Paint;->setColor(I)V
-    int-to-float v5, v2
-    add-int v6, v2, v1
-    int-to-float v6, v6
-    int-to-float v7, v3
-    const/4 v3, 0x0
-    new-instance v3, Landroid/graphics/RectF;
-    const/4 v8, 0x0
-    invoke-direct {v3, v8, v5, v7, v6}, Landroid/graphics/RectF;-><init>(FFFF)V
-    invoke-virtual {p1, v3, v4}, Landroid/graphics/Canvas;->drawRect(Landroid/graphics/RectF;Landroid/graphics/Paint;)V
     const v3, -0x616161
     invoke-virtual {v4, v3}, Landroid/graphics/Paint;->setColor(I)V
     sget-object v3, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
@@ -18258,7 +18254,8 @@
     int-to-float v7, v7
     add-int/2addr v3, v5
     int-to-float v3, v3
-    div-int/lit8 v1, v1, 0x2
+    # pill centre just below mH: mH + handle/3
+    div-int/lit8 v1, v1, 0x3
     add-int/2addr v1, v2
     sub-int v2, v1, v6
     int-to-float v2, v2
@@ -18268,7 +18265,6 @@
     invoke-direct {v5, v7, v2, v3, v1}, Landroid/graphics/RectF;-><init>(FFFF)V
     int-to-float v6, v6
     invoke-virtual {p1, v5, v6, v6, v4}, Landroid/graphics/Canvas;->drawRoundRect(Landroid/graphics/RectF;FFLandroid/graphics/Paint;)V
-    invoke-virtual {p0}, Landroid/view/View;->getWidth()I
     :gok_drawh_done
     return-void
     :try_end_gok_drawh
@@ -19004,6 +19000,11 @@
 
     move v11, v9
 
+    invoke-static {v10, v5}, Ljava/lang/Math;->min(II)I
+    move-result v5
+    invoke-static {v11, v6}, Ljava/lang/Math;->min(II)I
+    move-result v6
+
     div-int/lit8 v7, v5, 0x2
 
     const/16 v3, 0x6a1
@@ -19185,6 +19186,12 @@
     # V.ls() when landscape is entered.
     invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    if-eqz v0, :gok_float_noupd1
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
+    :gok_float_noupd1
     sget-object v0, Lkl/ime/oh/V;->m:Ljava/lang/String;
 
     const-string v1, ".L"
@@ -19204,6 +19211,14 @@
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
     invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
     goto :gok_float_done
 
     # 0.1.3h: floatable switched off; restore the saved rows.
@@ -19772,6 +19787,12 @@
 
     invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
 
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    if-eqz v0, :gok_float_noupd2
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
+    :gok_float_noupd2
     sget-object v0, Lkl/ime/oh/V;->m:Ljava/lang/String;
 
     const-string v1, ".L"
@@ -19791,6 +19812,14 @@
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
     invoke-virtual {v0}, Lkl/ime/oh/V;->us()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
 
     :try_end_gok_float
     .catchall {:try_start_gok_float .. :try_end_gok_float} :gok_float_catch
@@ -19861,6 +19890,10 @@
     invoke-virtual {v1}, Lkl/ime/oh/V;->ls()V
 
     invoke-virtual {v1}, Lkl/ime/oh/V;->us()V
+
+    invoke-virtual {v1}, Lkl/ime/oh/V;->update()V
+
+    invoke-virtual {v1}, Lkl/ime/oh/V;->iv()V
 
     iget-object v0, v1, Lkl/ime/oh/V;->mPv:Lkl/ime/oh/V$PV;
 
