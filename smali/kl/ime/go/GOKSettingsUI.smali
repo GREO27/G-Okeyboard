@@ -17650,13 +17650,78 @@
 .end method
 
 .method static synthetic lambda$renderStylePos4Page$111(ILandroid/content/SharedPreferences;Ljava/lang/String;I)V
-    .locals 2
+    .locals 4
 
+    # 0.1.4a: Keyboard Height applies at the current Y. The old
+    # code forced mY to screenHeight-newHeight, so the keyboard
+    # had to stick to the bottom first. Keep Y, clamp on screen,
+    # and save V.Y with the same suffix.
     mul-int p3, p3, p0
 
     add-int/lit8 p3, p3, 0x63
 
     div-int/lit8 p3, p3, 0x64
+
+    sget-object v0, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    if-eqz v0, :gok_h_read_y
+
+    invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :gok_h_read_y
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+
+    if-eqz v0, :gok_h_read_y
+
+    iget v1, v0, Lkl/ime/oh/V;->mY:I
+
+    goto :gok_h_clamp
+
+    :gok_h_read_y
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v1, "V.Y"
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    sub-int v1, p0, p3
+
+    invoke-interface {p1, v0, v1}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v1
+
+    :gok_h_clamp
+    sub-int v0, p0, p3
+
+    if-gez v0, :gok_h_max
+
+    const/4 v0, 0x0
+
+    :gok_h_max
+    invoke-static {v0, v1}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    const/4 v0, 0x0
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
 
     invoke-interface {p1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
 
@@ -17666,48 +17731,71 @@
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v1, "V.H"
+    const-string v2, "V.H"
 
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
     invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    move-result-object p2
+    move-result-object v0
 
-    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    move-result-object p2
+    move-result-object v0
 
-    invoke-interface {p1, p2, p3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {p1, v0, p3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object p1
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v2, "V.Y"
+
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-interface {p1, v0, v1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     move-result-object p1
 
     invoke-interface {p1}, Landroid/content/SharedPreferences$Editor;->apply()V
 
+    sget-object p1, Lkl/ime/oh/V;->m:Ljava/lang/String;
+
+    if-eqz p1, :gok_h_done
+
+    invoke-virtual {p1, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p1
+
+    if-eqz p1, :gok_h_done
+
     sget-object p1, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
 
-    if-eqz p1, :cond_1
+    if-eqz p1, :gok_h_done
 
     iput p3, p1, Lkl/ime/oh/V;->mH:I
 
-    sub-int v0, p0, p3
-
-    if-gez v0, :cond_0
-
-    const/4 v0, 0x0
-
-    :cond_0
-    iput v0, p1, Lkl/ime/oh/V;->mY:I
+    iput v1, p1, Lkl/ime/oh/V;->mY:I
 
     invoke-virtual {p1}, Lkl/ime/oh/V;->us()V
 
-    invoke-virtual {p1}, Lkl/ime/oh/V;->snap()V
-
     invoke-virtual {p1}, Lkl/ime/oh/V;->update()V
 
-    :cond_1
+    :gok_h_done
     invoke-static {}, Lkl/ime/go/ModernKit;->liveRefresh()V
 
     return-void
@@ -17779,6 +17867,13 @@
     invoke-static {}, Lkl/ime/go/ModernKit;->liveRefresh()V
 
     .line 3027
+    return-void
+.end method
+
+.method static synthetic lambda$renderStylePos4Page$115(I)V
+    .locals 0
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokSetFloatableScale(I)V
+    invoke-static {}, Lkl/ime/go/ModernKit;->liveRefresh()V
     return-void
 .end method
 
@@ -29239,6 +29334,65 @@
     move-result-object v0
 
     invoke-virtual {v15, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    # 0.1.4a: floatable scale, landscape page only. In portrait
+    # the suffix is empty and the row is not added. The value is
+    # stored always, but only applied while floatable is on.
+    const-string v0, ".L"
+
+    move-object/from16 v1, v27
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :gok_no_float_scale
+
+    const-string v0, "gok_float_scale"
+
+    const/16 v1, 0x64
+
+    invoke-interface {v10, v0, v1}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v4
+
+    const/16 v0, 0x32
+
+    invoke-static {v0, v4}, Ljava/lang/Math;->max(II)I
+
+    move-result v4
+
+    const/16 v0, 0x96
+
+    invoke-static {v0, v4}, Ljava/lang/Math;->min(II)I
+
+    move-result v4
+
+    new-instance v8, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda153;
+
+    invoke-direct {v8}, Lkl/ime/go/GOKSettingsUI$$ExternalSyntheticLambda153;-><init>()V
+
+    const-string v3, "Floatable Scale (Landscape Only)"
+
+    const/16 v5, 0x32
+
+    const/16 v6, 0x96
+
+    move-object/from16 v0, p0
+
+    move-object v1, v15
+
+    move-object v2, v11
+
+    move-object/from16 v7, v21
+
+    invoke-static/range {v0 .. v8}, Lkl/ime/go/GOKSettingsUI;->addStyleSeekRow(Landroid/app/Activity;Landroid/widget/LinearLayout;Lkl/ime/go/GOKSettingsUI$Palette;Ljava/lang/String;IIILjava/lang/Runnable;Lkl/ime/go/GOKSettingsUI$StyleIntConsumer;)V
+
+    :gok_no_float_scale
+
+    const/4 v4, 0x0
+
+    const/4 v6, 0x1
 
     .line 3022
     nop

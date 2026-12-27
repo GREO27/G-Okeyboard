@@ -2582,7 +2582,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.4"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.4a"
 
     return-object p0
 .end method
@@ -17896,8 +17896,51 @@
 
 
 
+
+.method private static gokScaleInt(II)I
+    .locals 0
+    mul-int p0, p0, p1
+    add-int/lit8 p0, p0, 0x32
+    div-int/lit8 p0, p0, 0x64
+    return p0
+.end method
+
+.method private static gokScaleFloat(FI)F
+    .locals 1
+    int-to-float v0, p1
+    mul-float p0, p0, v0
+    const/high16 v0, 0x42c80000    # 100.0f
+    div-float/2addr p0, v0
+    return p0
+.end method
+
+.method public static gokSetFloatableScale(I)V
+    .locals 3
+    const/16 v0, 0x32
+    invoke-static {v0, p0}, Ljava/lang/Math;->max(II)I
+    move-result p0
+    const/16 v0, 0x96
+    invoke-static {v0, p0}, Ljava/lang/Math;->min(II)I
+    move-result p0
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+    if-eqz v0, :gok_scale_done
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    const-string v1, "gok_float_scale"
+    invoke-interface {v0, v1, p0}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
+    if-eqz v0, :gok_scale_done
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+    :gok_scale_done
+    return-void
+.end method
+
 .method public static gokApplyFloatableLandscape()V
-    .locals 4
+    .locals 12
 
     # Floatable remake (0.1.3g): when floatable is switched on, in
     # portrait or landscape, the landscape position/shape/size rows
@@ -18474,29 +18517,126 @@
 
     :gok_float_seed
 
-    const-string v2, "V.W.L"
+    # 0.1.4a: overall floatable landscape scale, 50-150%, default
+    # 100. Basis is the floatable.txt rows; centre is kept and X/Y
+    # are clamped inside the landscape screen.
+    const-string v2, "gok_float_scale"
+
+    const/16 v3, 0x64
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
+
+    move-result v4
+
+    const/16 v2, 0x32
+
+    invoke-static {v2, v4}, Ljava/lang/Math;->max(II)I
+
+    move-result v4
+
+    const/16 v2, 0x96
+
+    invoke-static {v2, v4}, Ljava/lang/Math;->min(II)I
+
+    move-result v4
 
     const/16 v3, 0x513
 
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleInt(II)I
 
-    const-string v2, "V.H.L"
+    move-result v5
 
     const/16 v3, 0x284
 
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleInt(II)I
+
+    move-result v6
+
+    sget-object v9, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    invoke-virtual {v9}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v9
+
+    invoke-virtual {v9}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+
+    move-result-object v9
+
+    iget v10, v9, Landroid/util/DisplayMetrics;->widthPixels:I
+
+    iget v11, v9, Landroid/util/DisplayMetrics;->heightPixels:I
+
+    invoke-static {v10, v11}, Ljava/lang/Math;->min(II)I
+
+    move-result v9
+
+    invoke-static {v10, v11}, Ljava/lang/Math;->max(II)I
+
+    move-result v10
+
+    move v11, v9
+
+    div-int/lit8 v7, v5, 0x2
+
+    const/16 v3, 0x6a1
+
+    sub-int v7, v3, v7
+
+    sub-int v3, v10, v5
+
+    if-gez v3, :gok_scale_maxx
+
+    const/4 v3, 0x0
+
+    :gok_scale_maxx
+    invoke-static {v3, v7}, Ljava/lang/Math;->min(II)I
+
+    move-result v7
+
+    const/4 v3, 0x0
+
+    invoke-static {v3, v7}, Ljava/lang/Math;->max(II)I
+
+    move-result v7
+
+    div-int/lit8 v8, v6, 0x2
+
+    const/16 v3, 0x286
+
+    sub-int v8, v3, v8
+
+    sub-int v3, v11, v6
+
+    if-gez v3, :gok_scale_maxy
+
+    const/4 v3, 0x0
+
+    :gok_scale_maxy
+    invoke-static {v3, v8}, Ljava/lang/Math;->min(II)I
+
+    move-result v8
+
+    const/4 v3, 0x0
+
+    invoke-static {v3, v8}, Ljava/lang/Math;->max(II)I
+
+    move-result v8
+
+    const-string v2, "V.W.L"
+
+    invoke-interface {v1, v2, v5}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "V.H.L"
+
+    invoke-interface {v1, v2, v6}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "V.X.L"
 
-    const/16 v3, 0x418
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {v1, v2, v7}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "V.Y.L"
 
-    const/16 v3, 0x144
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {v1, v2, v8}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "V.bm.L"
 
@@ -18532,17 +18672,29 @@
 
     const/16 v3, 0xa
 
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleInt(II)I
+
+    move-result v3
+
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "K.gh.L"
 
     const/16 v3, 0x14
 
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleInt(II)I
+
+    move-result v3
+
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "K.th.L"
 
     const/16 v3, 0x24
+
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleInt(II)I
+
+    move-result v3
 
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
@@ -18562,11 +18714,19 @@
 
     const/high16 v3, 0x41280000    # 10.5f
 
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleFloat(FI)F
+
+    move-result v3
+
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "K.rxL"
 
     const/high16 v3, 0x41280000    # 10.5f
+
+    invoke-static {v3, v4}, Lkl/ime/go/ModernKit;->gokScaleFloat(FI)F
+
+    move-result v3
 
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
 
