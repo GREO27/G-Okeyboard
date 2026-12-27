@@ -17805,22 +17805,17 @@
     .locals 0
 
     .line 3016
-    invoke-interface {p0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    # 0.1.4d: toggle writes the current orientation only
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->gokSuffixForContext(Landroid/content/Context;)Ljava/lang/String;
 
-    move-result-object p0
+    move-result-object p2
 
-    const-string p2, "V.fd"
-
-    invoke-interface {p0, p2, p3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
-    invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    invoke-static {p0, p2, p3}, Lkl/ime/go/ModernKit;->gokSetFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;Z)V
 
     .line 3017
     sput-boolean p3, Lkl/ime/oh/V;->fd:Z
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+    invoke-static {p2}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape(Ljava/lang/String;)V
 
 
     .line 3018
@@ -18077,22 +18072,16 @@
     .locals 0
 
     .line 2661
-    invoke-interface {p0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
 
-    move-result-object p0
+    move-result-object p1
 
-    const-string p1, "V.fd"
-
-    invoke-interface {p0, p1, p2}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object p0
-
-    invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    invoke-static {p0, p1, p2}, Lkl/ime/go/ModernKit;->gokSetFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;Z)V
 
     .line 2662
     sput-boolean p2, Lkl/ime/oh/V;->fd:Z
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape(Ljava/lang/String;)V
 
 
     .line 2663
@@ -23759,9 +23748,11 @@
     sput-boolean v4, Lkl/ime/oh/V;->fb:Z
 
     .line 4260
-    const-string v4, "V.fd"
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
 
-    invoke-interface {v0, v4, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result-object v4
+
+    invoke-static {v0, v4}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
 
     move-result v4
 
@@ -29305,11 +29296,9 @@
     nop
 
     .line 3015
-    const-string v0, "V.fd"
+    move-object/from16 v0, v27
 
-    const/4 v1, 0x1
-
-    invoke-static {v10, v0, v1}, Lkl/ime/go/GOKSettingsUI;->readBoolPref(Landroid/content/SharedPreferences;Ljava/lang/String;Z)Z
+    invoke-static {v10, v0}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
 
     move-result v5
 

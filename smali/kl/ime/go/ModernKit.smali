@@ -824,6 +824,12 @@
 
     invoke-interface {v1, v2, p1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
 
+    const-string v2, "modern_custom_color"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
     .line 1027
     invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
 
@@ -2084,6 +2090,23 @@
 
     if-ne v0, v1, :cond_1
 
+    # 0.1.4d root cause: this re-applied Material You on every
+    # entry and overwrote V.co0..18, so custom colors reverted
+    # to default. Custom colors now win until a theme is picked.
+    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    const-string v2, "modern_custom_color"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
     .line 543
     invoke-static {p0, v1}, Lkl/ime/go/ModernKit;->applyTheme(Landroid/content/Context;I)V
 
@@ -2588,7 +2611,7 @@
     .line 2764
     :cond_2
     :goto_0
-    const-string p0, "G'Okeyboard \u2014 Version 0.1.4c"
+    const-string p0, "G'Okeyboard \u2014 Version 0.1.4d"
 
     return-object p0
 .end method
@@ -7633,6 +7656,12 @@
 
     .line 2083
     :cond_2
+    const-string v0, "modern_custom_color"
+
+    const/4 v1, 0x1
+
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     .line 2084
@@ -12818,9 +12847,11 @@
     sput-boolean v4, Lkl/ime/oh/V;->fb:Z
 
     .line 591
-    const-string v4, "V.fd"
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
 
-    invoke-interface {v0, v4, v6}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result-object v4
+
+    invoke-static {v0, v4}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
 
     move-result v4
 
@@ -17920,6 +17951,130 @@
     return p0
 .end method
 
+
+.method public static gokSuffixForContext(Landroid/content/Context;)Ljava/lang/String;
+    .locals 1
+    if-eqz p0, :gok_sfx_pref
+    :try_start_gok_sfx
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object p0
+    invoke-virtual {p0}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+    move-result-object p0
+    iget p0, p0, Landroid/content/res/Configuration;->orientation:I
+    const/4 v0, 0x2
+    if-ne p0, v0, :gok_sfx_portrait
+    const-string p0, ".L"
+    return-object p0
+    :gok_sfx_portrait
+    const-string p0, ""
+    return-object p0
+    :try_end_gok_sfx
+    .catchall {:try_start_gok_sfx .. :try_end_gok_sfx} :gok_sfx_pref
+    :gok_sfx_pref
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+    move-result-object p0
+    return-object p0
+.end method
+
+.method public static gokFloatableKeyForSuffix(Ljava/lang/String;)Ljava/lang/String;
+    .locals 1
+    const-string v0, ".L"
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :gok_fk_portrait
+    const-string p0, "V.fd.L"
+    return-object p0
+    :gok_fk_portrait
+    const-string p0, "V.fd"
+    return-object p0
+.end method
+
+.method public static gokFloatableKey()Ljava/lang/String;
+    .locals 1
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+    if-eqz v0, :gok_fk_done
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokMigrateFloatable(Landroid/content/SharedPreferences;)V
+    :gok_fk_done
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Lkl/ime/go/ModernKit;->gokFloatableKeyForSuffix(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public static gokMigrateFloatable(Landroid/content/SharedPreferences;)V
+    .locals 3
+    # 0.1.4d: floatable is per orientation. Portrait key is the
+    # legacy "V.fd", landscape key is "V.fd.L". One-time migration:
+    # an existing V.fd=true becomes landscape-only (the floatable
+    # seed/scale are landscape features), portrait starts off and
+    # can be enabled separately in portrait. V.fd=false stays off
+    # in both. Runs once, guarded by gok_fd_split.
+    if-eqz p0, :gok_mig_done
+    const-string v0, "gok_fd_split"
+    invoke-interface {p0, v0}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+    move-result v0
+    if-nez v0, :gok_mig_done
+    const-string v0, "V.fd"
+    const/4 v1, 0x0
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result v1
+    invoke-interface {p0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object p0
+    const-string v0, "V.fd.L"
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    const-string v0, "V.fd"
+    const/4 v1, 0x0
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    const-string v0, "gok_fd_split"
+    const/4 v1, 0x1
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    :gok_mig_done
+    return-void
+.end method
+
+.method public static gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+    .locals 1
+    if-eqz p0, :gok_is_live
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokMigrateFloatable(Landroid/content/SharedPreferences;)V
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->gokFloatableKeyForSuffix(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object p1
+    const/4 v0, 0x0
+    invoke-interface {p0, p1, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result p0
+    return p0
+    :gok_is_live
+    sget-boolean p0, Lkl/ime/oh/V;->fd:Z
+    return p0
+.end method
+
+.method public static gokSetFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;Z)V
+    .locals 2
+    if-eqz p0, :gok_set_done
+    invoke-static {p0}, Lkl/ime/go/ModernKit;->gokMigrateFloatable(Landroid/content/SharedPreferences;)V
+    if-nez p1, :gok_set_suffix
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+    move-result-object p1
+    :gok_set_suffix
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->gokFloatableKeyForSuffix(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    invoke-interface {p0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object p0
+    invoke-interface {p0, v0, p2}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :gok_set_done
+    sput-boolean p2, Lkl/ime/oh/V;->fd:Z
+    :gok_set_done
+    return-void
+.end method
+
 .method public static gokSetFloatableScale(I)V
     .locals 3
     const/16 v0, 0x32
@@ -17948,7 +18103,14 @@
     invoke-interface {v0, v1, p0}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
     move-result-object v0
     invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
-    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
+    # 0.1.4d: scale applies only while landscape floatable is on
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+    if-eqz v0, :gok_scale_done
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v1, ".L"
+    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+    move-result v0
     if-eqz v0, :gok_scale_done
     # 0.1.4b: rescale from the current position/size, never reseed
     # the default right-side basis when the slider moves.
@@ -17965,12 +18127,14 @@
     # a keyboard moved to the middle stays in the middle. X/Y are
     # clamped so the whole keyboard stays on screen.
     :try_start_gok_rescale
-    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
-    if-eqz v0, :gok_rescale_done
     sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
     if-eqz v0, :gok_rescale_done
     invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
     move-result-object v0
+    const-string v1, ".L"
+    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :gok_rescale_done
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v1
     const-string v2, "V.W.L"
@@ -18224,15 +18388,20 @@
 
 .method public static gokDrawFloatHandle(Landroid/view/View;Landroid/graphics/Canvas;)V
     .locals 9
-    # 0.1.4c: pill only, NO background strip. Drawn in view coords
-    # (V$V1 restores the canvas after V.d, whose osX/osY translate
-    # used to push the bar far below the space bar). Pill sits
-    # right below the keyboard bottom edge (mH), centred on mW.
+    # 0.1.4d: pill inside the layout, in the empty space below
+    # the space bar (gok_pill_inside). No strip below mH and no
+    # background: popup height is exactly mH. Centre is
+    # mH - handle/2, centred on mW.
     :try_start_gok_drawh
     sget-boolean v0, Lkl/ime/oh/V;->fd:Z
     if-eqz v0, :gok_drawh_done
     sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
     if-eqz v0, :gok_drawh_done
+    # split view is narrower than mW: no pill there
+    invoke-virtual {p0}, Landroid/view/View;->getWidth()I
+    move-result v1
+    iget v2, v0, Lkl/ime/oh/V;->mW:I
+    if-lt v1, v2, :gok_drawh_done
     invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
     move-result v1
     if-lez v1, :gok_drawh_done
@@ -18254,9 +18423,9 @@
     int-to-float v7, v7
     add-int/2addr v3, v5
     int-to-float v3, v3
-    # pill centre just below mH: mH + handle/3
-    div-int/lit8 v1, v1, 0x3
-    add-int/2addr v1, v2
+    # gok_pill_inside centre: mH - handle/2
+    div-int/lit8 v1, v1, 0x2
+    sub-int v1, v2, v1
     sub-int v2, v1, v6
     int-to-float v2, v2
     add-int/2addr v1, v6
@@ -18286,12 +18455,37 @@
     sget-boolean v2, Lkl/ime/go/ModernKit;->sHandleDrag:Z
     if-nez v2, :gok_touchh_dragging
     if-nez v1, :gok_touchh_no
+    invoke-virtual {p0}, Landroid/view/View;->getWidth()I
+    move-result v2
+    iget v3, v0, Lkl/ime/oh/V;->mW:I
+    if-lt v2, v3, :gok_touchh_no
+    # gok_touch_inside: bottom handle zone inside the layout,
+    # x within 48dp of the pill centre, so space-bar taps
+    # outside the pill still reach the keys.
     invoke-virtual {p1}, Landroid/view/MotionEvent;->getY()F
     move-result v2
     iget v3, v0, Lkl/ime/oh/V;->mH:I
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
+    move-result v4
+    sub-int/2addr v3, v4
     int-to-float v3, v3
     cmpl-float v2, v2, v3
     if-ltz v2, :gok_touchh_no
+    invoke-virtual {p1}, Landroid/view/MotionEvent;->getX()F
+    move-result v2
+    iget v3, v0, Lkl/ime/oh/V;->mW:I
+    div-int/lit8 v3, v3, 0x2
+    int-to-float v3, v3
+    sub-float/2addr v2, v3
+    invoke-static {v2}, Ljava/lang/Math;->abs(F)F
+    move-result v2
+    sget-object v3, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+    iget v3, v3, Landroid/util/DisplayMetrics;->densityDpi:I
+    mul-int/lit8 v3, v3, 0x30
+    div-int/lit16 v3, v3, 0xa0
+    int-to-float v3, v3
+    cmpl-float v2, v2, v3
+    if-gtz v2, :gok_touchh_no
     const/4 v2, 0x1
     sput-boolean v2, Lkl/ime/go/ModernKit;->sHandleDrag:Z
     invoke-virtual {p1}, Landroid/view/MotionEvent;->getRawX()F
@@ -18334,9 +18528,6 @@
     iget v4, v3, Landroid/util/DisplayMetrics;->heightPixels:I
     iget v6, v0, Lkl/ime/oh/V;->mH:I
     sub-int/2addr v4, v6
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
-    move-result v6
-    sub-int/2addr v4, v6
     invoke-static {v4, v2}, Ljava/lang/Math;->min(II)I
     move-result v2
     const/4 v4, 0x0
@@ -18363,17 +18554,57 @@
     .catchall {:try_start_gok_touchh .. :try_end_gok_touchh} :catchall_gok_touchh
 .end method
 
-.method public static gokApplyFloatableLandscape()V
+.method public static gokApplyFloatableLandscape(Ljava/lang/String;)V
     .locals 12
 
-    # Floatable remake (0.1.3g): when floatable is switched on, in
-    # portrait or landscape, the landscape position/shape/size rows
-    # are seeded from floatable.txt. Only landscape rows are written
-    # (keys ending .L plus K.rxL), so nothing else overlaps and
-    # portrait settings are untouched. Seeding happens on enable;
-    # dragging/resizing afterwards still saves over these values.
+    # 0.1.4d: p0 is the orientation suffix that was toggled.
+    # Landscape toggle seeds/restores the landscape rows as
+    # before (0.1.3g/0.1.3h). Portrait toggle only flips the
+    # portrait key: no landscape seed, no landscape restore, so
+    # the two orientations stay independent. The caller has
+    # already set V.fd to the toggled value; persist it under
+    # p0's key, then set V.fd to the current orientation value.
     :try_start_gok_float
-    sget-boolean v0, Lkl/ime/oh/V;->fd:Z
+    sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
+
+    if-eqz v0, :gok_float_done
+
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    if-nez p0, :gok_float_suffix
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+
+    move-result-object p0
+
+    :gok_float_suffix
+    sget-boolean v1, Lkl/ime/oh/V;->fd:Z
+
+    invoke-static {v0, p0, v1}, Lkl/ime/go/ModernKit;->gokSetFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;Z)V
+
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v0, v1}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+
+    move-result v1
+
+    sput-boolean v1, Lkl/ime/oh/V;->fd:Z
+
+    const-string v1, ".L"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :gok_float_portrait
+
+    invoke-static {v0, p0}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+
+    move-result v0
 
     if-eqz v0, :gok_float_restore
 
@@ -19221,6 +19452,20 @@
     invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
     goto :gok_float_done
 
+    # Portrait toggle: live refresh only, landscape rows and
+    # their backup are untouched.
+    :gok_float_portrait
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokSyncOrientation()V
+
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    if-eqz v0, :gok_float_done
+    invoke-virtual {v0}, Lkl/ime/oh/V;->snap()V
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->update()V
+    sget-object v0, Lkl/ime/oh/M;->v:Lkl/ime/oh/V;
+    invoke-virtual {v0}, Lkl/ime/oh/V;->iv()V
+    goto :gok_float_done
+
     # 0.1.3h: floatable switched off; restore the saved rows.
     :gok_float_restore
     sget-object v0, Lkl/ime/go/ModernKit;->sAppContext:Landroid/content/Context;
@@ -19877,6 +20122,17 @@
     const-string v2, ""
 
     :gok_sync_cmp
+    # 0.1.4d: V.fd is the effective floatable for the current
+    # orientation only; refresh it on every sync, even when the
+    # suffix did not change (first show after process start).
+    sget-object v0, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
+    if-eqz v0, :gok_sync_fd_done
+    invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    move-result-object v0
+    invoke-static {v0, v2}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+    move-result v0
+    sput-boolean v0, Lkl/ime/oh/V;->fd:Z
+    :gok_sync_fd_done
     sget-object v3, Lkl/ime/oh/V;->m:Ljava/lang/String;
 
     invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z

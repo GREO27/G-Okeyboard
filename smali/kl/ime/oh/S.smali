@@ -2341,6 +2341,33 @@
 
     sput-boolean v2, Lkl/ime/oh/V;->fd:Z
 
+    # 0.1.4d: effective floatable for the current orientation
+    sget-object v2, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+
+    iget v2, v2, Landroid/util/DisplayMetrics;->widthPixels:I
+
+    sget-object v3, Lkl/ime/oh/M;->dm:Landroid/util/DisplayMetrics;
+
+    iget v3, v3, Landroid/util/DisplayMetrics;->heightPixels:I
+
+    if-le v2, v3, :gok_s_fd_portrait
+
+    const-string v2, ".L"
+
+    goto :gok_s_fd_read
+
+    :gok_s_fd_portrait
+    const-string v2, ""
+
+    :gok_s_fd_read
+    iget-object v3, v1, Lkl/ime/oh/S;->sp:Landroid/content/SharedPreferences;
+
+    invoke-static {v3, v2}, Lkl/ime/go/ModernKit;->gokIsFloatable(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+
+    move-result v2
+
+    sput-boolean v2, Lkl/ime/oh/V;->fd:Z
+
     .line 512
     sget-object v2, Lkl/ime/oh/M;->i:Lkl/ime/oh/I;
 

@@ -62,7 +62,11 @@
     .line 1547
     sput-boolean p2, Lkl/ime/oh/V;->fd:Z
 
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape()V
+    invoke-static {}, Lkl/ime/go/ModernKit;->prefSuffix()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lkl/ime/go/ModernKit;->gokApplyFloatableLandscape(Ljava/lang/String;)V
 
 
     goto :goto_0

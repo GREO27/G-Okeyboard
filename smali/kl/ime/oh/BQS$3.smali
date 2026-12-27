@@ -139,6 +139,12 @@
 
     .line 236
     :cond_2
+    const-string p1, "modern_custom_color"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, p1, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
     invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     iget-object p1, p0, Lkl/ime/oh/BQS$3;->val$d:Landroid/app/AlertDialog;

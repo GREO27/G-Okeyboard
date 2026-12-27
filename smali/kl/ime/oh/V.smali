@@ -903,9 +903,6 @@
     invoke-virtual {p1, p2}, Landroid/widget/PopupWindow;->setWidth(I)V
 
     iget p2, p0, Lkl/ime/oh/V;->mH:I
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
-    move-result v0
-    add-int/2addr p2, v0
 
     .line 359
     invoke-virtual {p1, p2}, Landroid/widget/PopupWindow;->setHeight(I)V
@@ -5264,7 +5261,9 @@
     .line 432
     invoke-interface {v2, v0, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
 
-    const-string v0, "V.fd"
+    invoke-static {}, Lkl/ime/go/ModernKit;->gokFloatableKey()Ljava/lang/String;
+
+    move-result-object v0
 
     sget-boolean v3, Lkl/ime/oh/V;->fd:Z
 
@@ -6112,9 +6111,6 @@
     iget v1, v0, Landroid/util/DisplayMetrics;->heightPixels:I
     iget v2, p0, Lkl/ime/oh/V;->mH:I
     sub-int/2addr v1, v2
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
-    move-result v2
-    sub-int/2addr v1, v2
     iget v2, p0, Lkl/ime/oh/V;->mY:I
     invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
     move-result v2
@@ -6178,9 +6174,6 @@
     invoke-static {v2, v3}, Ljava/lang/Math;->min(II)I
 
     move-result v2
-    invoke-static {}, Lkl/ime/go/ModernKit;->gokHandleHeightPx()I
-    move-result v3
-    add-int/2addr v2, v3
 
     :goto_1
     iget-object v3, p0, Lkl/ime/oh/V;->mPW:Landroid/widget/PopupWindow;
